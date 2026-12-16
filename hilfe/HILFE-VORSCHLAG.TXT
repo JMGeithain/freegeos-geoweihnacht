@@ -1,0 +1,34 @@
+GeoWeihnacht Hilfe - Vorschlag fuer die Hilfedatei
+==================================================
+
+Kontext TOC (F1 im Programm):
+----------------------------
+GeoWeihnacht ist ein Adventskalender, der jedes Jahr wieder
+verwendet werden kann. Er liest das Systemdatum, berechnet
+die vier Adventssonntage und oeffnet jeden Tag vom
+1. Dezember bis zum 6. Januar eine kleine Ueberraschung:
+Geschichte, Gedicht, Raetsel, Bastel- oder Backidee, ein
+Weihnachtslied mit Notenblatt oder ein kleines Spiel.
+
+Tuerchen anklicken oder mit den Pfeiltasten waehlen und
+Eingabe druecken. Vergangene und das heutige Tuerchen
+oeffnen sich; zukuenftige zeigen ein Schloss und die
+Wartezeit. Die Knoepfe unten gelten fuer die
+Adventssonntage, Heiligabend, die Weihnachtsfeiertage,
+Silvester, Neujahr und die Heiligen Drei Koenige.
+
+Die Weihnachtsgeschichte (Lukas 2,1-20, Lutherbibel 1912)
+ist jederzeit ueber den roten Knopf oben rechts, das Menue
+oder die Taste L erreichbar. Von dort geht es zu "Stille
+Nacht" als Notenblatt.
+
+Tasten: L Weihnachtsgeschichte, ESC zurueck, F11 Vollbild,
+F1 Hilfe, R Spiel neu starten, 1-4 bei den Lichtern
+(dort erst "Start" druecken, dann die vorgeblinkte
+Folge nachklicken),
+Pfeile und Bild auf/ab zum Scrollen und Spielen.
+
+Im Menue "Kalender" gibt es einen Test-Schalter, der zum
+Pruefen alle Tuerchen oeffnet. Er ist bei jedem Start aus.
+Von Januar bis August ist Rueckblick (alle Tuerchen offen),
+von September bis zum 1. Advent Vorfreude mit Countdown.
