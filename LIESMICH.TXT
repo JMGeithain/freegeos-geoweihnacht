@@ -1,0 +1,140 @@
+GeoWeihnacht 1.3 - Adventskalender fuer FreeGEOS
+================================================
+
+GeoWeihnacht liest das Systemdatum, berechnet die vier
+Adventssonntage selbst und oeffnet jeden Tag vom 1. Dezember
+bis zum 6. Januar eine kleine Ueberraschung: eine Geschichte,
+ein Gedicht, ein Raetsel, eine Bastel- oder Backidee, ein
+Weihnachtslied mit Notenblatt und Abspiel-Knopf oder ein
+kleines Spiel. Das Programm kann jedes Jahr wieder verwendet
+werden.
+
+Enthalten sind 41 Eintraege: Tuerchen fuer den 1.-24. Dezember,
+Zusatz-Tuerchen fuer den 27.-30. Dezember und den 2.-5. Januar
+sowie eigene Knoepfe mit berechnetem Datum fuer den 1., 2., 3.
+und 4. Advent (mit grossem Adventskranz-Bild und genau
+1, 2, 3 bzw. 4 brennenden Kerzen),
+Heiligabend, den 1. und 2. Weihnachtsfeiertag, Silvester,
+Neujahr und die Heiligen Drei Koenige.
+
+Die Weihnachtsgeschichte aus Lukas 2,1-20 (Lutherbibel 1912,
+gemeinfrei, wie in der GeoBibel) ist der Hauptinhalt am
+Heiligabend und zusaetzlich jederzeit ueber den roten Knopf
+"Weihnachtsgeschichte (Lukas 2)" oben rechts, das Menue, die
+Werkzeugleiste oder die Taste L erreichbar. Von dort fuehrt
+ein Knopf zu "Stille Nacht" als Notenblatt.
+
+Neun gemeinfreie Weihnachtslieder mit Notenblatt (echter
+Violinschluessel aus der Notensatz-App) und
+Abspiel-Knopf (die klingende Note leuchtet rot): Alle Jahre
+wieder, Kling, Gloeckchen, Lasst uns froh und munter sein,
+Leise rieselt der Schnee, O Tannenbaum, Es ist ein Ros
+entsprungen (23. Dezember), Ihr Kinderlein, kommet,
+Stille Nacht und
+O du froehliche. Instrument und Lautstaerke stehen im
+Menue "Klang".
+
+Vier Spiele per Maus und Tastatur, mit Punktestand, Neustart
+und Gewinn-/Ende-Zustand: Memory mit Weihnachtssymbolen,
+Schneeflocken/Sterne/Feuerwerk fangen (Silvester),
+Lichterkette merken (erst "Start" druecken, dann Folge
+ansehen und mit Maus oder Tasten 1-4 nachklicken) und
+Kugelraten.
+
+Kalender-Logik
+--------------
+Die Saison laeuft vom 1. Advent bis zum 6. Januar. Vergangene
+und das heutige Tuerchen oeffnen sich; zukuenftige zeigen ein
+Schloss und "noch X Tage". Geoeffnete Tuerchen werden markiert
+und in der GEOS.INI (Abschnitt [GeoWeihnacht]) fuer die
+laufende Saison gespeichert.
+
+Rueckblick (7. Januar bis 31. August): Alle Tuerchen der
+vergangenen Saison sind offen, mit Countdown bis zum
+1. Advent. Vorfreude (1. September bis zum Tag vor dem
+1. Advent): Die Tuerchen bleiben verschlossen, mit Countdown.
+Die Weihnachtsgeschichte und "Stille Nacht" sind immer offen.
+
+Test-Schalter: Menue "Kalender" -> "Test: alle Tuerchen
+oeffnen" oeffnet zum Pruefen auch zukuenftige Tage. Er ist
+bei jedem Start aus und wird nicht gespeichert.
+
+Wichtig: Die Systemuhr muss stimmen, sonst stimmt der
+Kalender nicht.
+
+Bedienung
+---------
+Tuerchen anklicken oder mit den Pfeiltasten waehlen und
+Eingabe/Leertaste druecken. L oeffnet die
+Weihnachtsgeschichte, ESC geht zurueck, F11 schaltet
+Vollbild, F1 ruft die Hilfe. Lesetexte scrollen mit den
+Pfeilen und Bild auf/ab. Lieder spielen mit "Abspielen" oder
+Leertaste. Spiele: Maus oder Pfeiltasten, R startet neu.
+
+Das Fenster laesst sich frei bis bildschirmfuellend
+vergroessern. Menue "Ansicht" wechselt zwischen 16 Farben
+und Echtfarben. Das Info-Fenster schliesst auch mit ESC.
+
+Installation
+------------
+Nur EINE der beiden Dateien in den Ordner WORLD kopieren
+und im GeoManager "GeoWeihnacht" oeffnen:
+
+  fertig\gweihn.geo     (67.684 Byte, normale Fassung)
+  fertig\gweihnec.geo   (81.152 Byte, EC-Fassung zum Testen)
+
+Die Dateinamen sind wegen DOS 8.3 kurz; das Programm heisst
+GeoWeihnacht. Symbol-Kennung GWEI, Hersteller-ID 16506.
+Zeigt der GeoManager ein falsches Symbol, den Ordner
+aktualisieren bzw. den GeoManager neu starten.
+
+Neu in 1.3
+----------
+Absturz-Haertung nach der Meldung "Fehlercode: KR-09"
+beim Abspielen von "O du froehliche". KR-09 bedeutet im
+PC/GEOS-Kern ein ungueltiges Handle. Der Absturz liess
+sich in Basebox nicht nachstellen; darum wurden alle
+Stellen gehaertet, an denen ein veralteter Wert
+weiterwirken koennte: veraltete Noten-/Stopp-Meldungen
+werden verworfen, Sound-Fehler werden ausgewertet und
+die Stimme notfalls neu belegt, Timer werden nie
+zweimal gestoppt, der Zeichenpuffer wird nur vom
+UI-Thread freigegeben, und Noten-/Eintragsnummern
+werden vor jedem Zugriff geprueft. Bitte "O du
+froehliche" auf dem eigenen System ganz durchspielen
+und melden, ob es jetzt laeuft.
+
+Neu in 1.2
+----------
+Alle neun Melodien wurden Note fuer Note gegen
+veroeffentlichte Notenvorlagen geprueft und korrigiert
+(Tonhoehen, Rhythmus, Punktierungen, Auftakte,
+Phrasenenden). Die Dauer-Einheit ist jetzt das
+Sechzehntel statt des Achtels, damit auch punktierte
+Achtel und Sechzehntel-Figuren exakt klingen; das
+Notenblatt zeichnet dazu Faehnchen, Punkte und
+Halteboegen. Am 23. Dezember steht jetzt das stille
+Lied "Es ist ein Ros entsprungen". Beim Spiel
+"Lichterkette merken" leuchtet vor dem Start nichts
+mehr von selbst: erst "Start" druecken, "Gut
+aufpassen" abwarten, Vorfuehrung ansehen (Eingaben
+sind dabei gesperrt) und dann nachklicken. Nach
+einer geschafften Runde wartet die naechste Runde
+wieder auf "Start".
+
+Neu in 1.1
+----------
+Fast alle Texte stehen jetzt in den Systemschriftarten
+Berkeley (Geschichten, Lukas 2, Liedtexte), Esquire
+(Knoepfe, Statuszeile), Bison (Punktestand, Zahlen) und
+University (Titel, Tuerchenzahlen); die Farben bleiben
+wie bisher. Nur Menues, Werkzeugleiste und Info-Dialog
+folgen dem eingestellten UI-Stil. Die rote Note im
+Notenblatt und die Spielzeit richten sich jetzt an der
+echten Zeit aus, und geaenderte Bildteile werden zuerst
+in eine HugeBitmap gemalt und dann am Stueck ausgegeben
+(Rainers Metronom-Muster), damit nichts hinterherhinkt
+oder eine Spielsekunde laenger wird als eine Sekunde.
+
+Viel Freude im Advent und frohe Weihnachten!
+Johannes Moeller, Syhra - 2026

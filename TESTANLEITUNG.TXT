@@ -1,0 +1,135 @@
+GeoWeihnacht 1.3 - Testanleitung fuer Johannes
+==============================================
+
+Bitte auf deinem System pruefen und kurz zurueckmelden, was
+nicht stimmt (am besten mit Screenshot). Vorher Systemdatum
+und Uhrzeit kontrollieren - der Kalender richtet sich danach.
+
+1. Installation
+   - Nur EINE Datei in den Ordner WORLD kopieren:
+     gweihn.geo (67.684 Byte) oder gweihnec.geo (81.152 Byte).
+   - GeoManager: Symbol (Tannenbaum und Tuerchen mit 24) und
+     Name "GeoWeihnacht" in grosser Ansicht und in der
+     Listenansicht (kleines Baumsymbol) pruefen.
+   - GeoWeihnacht oeffnen. Startet es ohne Fehlermeldung?
+     Fenster klein und maximiert (F11) ansehen.
+
+2. Kalender (Stand 16. Dezember 2026)
+   - Kopf: "Mittwoch, 16. Dezember 2026", Adventskalender
+     2026/2027, roter Knopf "Weihnachtsgeschichte (Lukas 2)".
+   - Tuerchen 1-16 offen, 17-24 mit Schloss und "noch X Tage".
+   - Sonderknoepfe: 1. Advent 29.11., 2. Advent 6.12.,
+     3. Advent 13.12. offen; 4. Advent 20.12., Heiligabend,
+     Feiertage, Silvester, Neujahr, Heilige Drei Koenige zu.
+   - Verschlossenes Tuerchen anklicken: Meldung unten
+     "noch X Tage Geduld!", Ueberraschung bleibt zu.
+
+3. Weihnachtsgeschichte (Lukas 2)
+   - Roten Knopf oben rechts anklicken (oder Taste L).
+   - Lukas 2,1-20 mit Versnummern und Quelle "Lutherbibel
+     1912" scrollen (Pfeile, Bild auf/ab, Rollbalken) bis
+     Vers 20 und Schlusssatz.
+   - Knopf "Stille Nacht" oben rechts: Notenblatt ansehen,
+     "Abspielen" druecken. Klingt die Melodie? Leuchtet die
+     klingende Note rot? "Stopp" und ESC zurueck pruefen.
+
+4. Inhalte stichprobenartig
+   - Geschichte (z. B. 1.12.), Lied (5.12. Kling, Gloeckchen
+     oder 12.12. O Tannenbaum) mit Abspielen.
+   - Jedes Spiel einmal: Memory (3.12.), Schneeflocken
+     fangen (7.12., Maus und Pfeiltasten), Lichterkette
+     merken (10.12., Tasten 1-4), Kugelraten (13.12.).
+     Punktestand, Neustart (R) und Ende/Gewinn ansehen.
+   - Alle vier Adventssonntage: grosses Kranz-Bild mit
+     genau 1, 2, 3 bzw. 4 brennenden Kerzen (4. Advent
+     ueber den Test-Schalter), uebrige Kerzen daneben
+     unangezuendet. Auch die Kalender-Knoepfe ansehen.
+
+5. Test-Schalter
+   - Menue "Kalender" -> "Test: alle Tuerchen oeffnen".
+     Statuszeile zeigt "TEST: alle Tuerchen offen".
+   - Heiligabend (Lukas 2 als Hauptinhalt), 25./26.12.,
+     Silvester-Feuerwerk, Neujahr, Heilige Drei Koenige und
+     4. Advent (vier Kerzen) oeffnen.
+   - Programm beenden und neu starten: Test-Schalter muss
+     wieder aus sein, geoeffnete Tuerchen bleiben markiert,
+     aber nur die normal geoeffneten.
+
+6. Neu in 1.3 bitte zuerst pruefen (Absturz KR-09)
+   - Test-Schalter an, 1. Feiertag oeffnen, "O du
+     froehliche" im kleinen Fenster ganz durchspielen
+     lassen (ca. 36 Sekunden), danach maximiert (F11)
+     noch einmal ganz. Kein Absturz, Knopf wechselt am
+     Ende von "Stopp" auf "Abspielen".
+   - Waehrend des Abspielens auf "< Kalender" klicken,
+     wieder hineingehen und erneut abspielen. Auch
+     "Stopp" kurz vor dem Ende und sofort wieder
+     "Abspielen" pruefen.
+   - Alle anderen acht Lieder mindestens einmal ganz
+     durchspielen lassen.
+   - Falls es doch wieder abstuerzt: bitte Screenshot
+     mit Fehlercode und der roten Note, und melden,
+     ob vorher viele Lieder liefen, ob du gerade
+     geklickt hast und welche Fassung (normal/EC).
+
+7. Aus 1.2 bitte weiter pruefen (mit den Ohren!)
+   - Alle neun Lieder einmal ganz anhoeren. Besonders:
+     "Stille Nacht" (Schluss "schlaf in himmlischer
+     Ruh"), "Kling, Gloeckchen" (Anfang mit
+     klingelingeling), "Lasst uns froh und munter
+     sein" (6.12.), "Leise rieselt der Schnee"
+     (Rhythmus, 9.12.), "O Tannenbaum" (12.12.) und
+     "O du froehliche" (1. Feiertag, Mitte bei
+     "gnadenbringende": A lang, H Viertel, hohes C
+     Viertel). Auch "Alle Jahre wieder" (1. Advent)
+     und "Ihr Kinderlein, kommet" (4. Advent).
+   - Neues Lied am 23.12. (Test-Schalter):
+     "Es ist ein Ros entsprungen" mit Notenblatt,
+     Text und Abspielen. Das alte Lied darf nirgends
+     mehr auftauchen.
+   - Lichterkette merken (10.12.): Spiel oeffnen und
+     eine Weile nur warten - keine Kugel darf
+     aufleuchten, Knopf heisst "Start". Klick auf eine
+     Kugel vor dem Start darf nichts tun. Dann
+     "Start": "Gut aufpassen", Vorfuehrung abwarten
+     (Klicks waehrenddessen wirkungslos), Folge
+     nachklicken. Geschafft: naechste Runde wartet
+     wieder auf "Start" und startet nicht von selbst.
+     Auch Fehlerfall, "Neu starten", Ansicht verlassen
+     und wiederkommen pruefen.
+   - Notenblatt: Sechzehntel mit zwei Faehnchen,
+     Punkte an punktierten Noten, Halteboegen bei
+     "Leise rieselt der Schnee", offene Notenkoepfe
+     bei halben Noten.
+
+8. Aus 1.1 bitte weiter pruefen
+   - Schriften: Geschichten/Lukas 2 in Berkeley, Knoepfe
+     und Statuszeile in Esquire, Punktestand in Bison,
+     Titel/Tuerchenzahlen in University; Farben wie
+     bisher, Umlaute und ss ueberall lesbar, nichts
+     abgeschnitten (klein und maximiert).
+   - Lied abspielen: Die rote Note muss zum klingenden
+     Ton gehoeren (Anfang, Mitte, Ende), nicht
+     hinterherhinken. Echter Violinschluessel im
+     Notenblatt, klein und maximiert, 16 Farben und
+     Echtfarben.
+   - Fangen: 10 echte Sekunden spielen - die Zeitanzeige
+     muss von 45 auf etwa 35 gefallen sein, Bewegung
+     fluessig ohne Flackern. Lichterfolge und
+     Memory-Zudecken dauern echte Zeit.
+
+9. Klang und Farben
+   - Menue "Klang": Lautstaerke und Instrument (Spieluhr,
+     Glockenspiel, Klavier) wechseln, Lied erneut abspielen.
+     Bitte melden, ob es bei dir klingt und wie laut.
+   - Menue "Ansicht": 16 Farben und Echtfarben vergleichen.
+   - Info-Fenster (Menue File) oeffnen, mit ESC schliessen.
+
+Rueckmeldung bitte zu: KR-09-Absturz (laeuft "O du
+froehliche" jetzt ganz durch?), Melodien (alle neun,
+mit den Ohren), Ersatzlied, Lichter-Spiel vor dem Start,
+Start, Symbol, Schriften/Lesbarkeit,
+Noten-Synchronitaet, Spieltempo,
+Klang/Lautstaerke, Farben und allem, was abgeschnitten oder
+unleserlich wirkt. Nichts ist hochgeladen; Upload erst nach
+deiner Freigabe.
