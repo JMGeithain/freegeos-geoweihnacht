@@ -1,0 +1,75 @@
+GeoWeihnacht 1.2 - Melodien als lesbare Notenliste
+Dauer in Sechzehnteln (4 = Viertel, 2 = Achtel,
+1 = Sechzehntel, 6 = punktierte Viertel,
+8 = halbe Note, 12 = punktierte Halbe),
+~ = Haltebogen, R = Pause. Erzeugt von
+tools/make_midi.py aus tools/gen_inhalt.py.
+
+Alle Jahre wieder (C-Dur, Viertel = 500 ms, 27 Noten, ca. 16 s)
+  G4:6 A4:2 G4:4 F4:4 E4:8 D4:8 C4:4 D4:2
+  E4:2 F4:4 E4:4 D4:12 R:4 E4:4 G4:4 A4:4
+  G4:4 C5:8 B4:4 A4:4 G4:4 F4:2 E4:2 F4:4
+  G4:4 E4:12 R:4
+
+Kling, Glöckchen (F-Dur, Viertel = 520 ms, 48 Noten, ca. 17 s)
+  C5:4 A4:2 Bb4:2 C5:1 D5:1 C5:1 D5:1 C5:4
+  Bb4:4 G4:2 C5:2 A4:8 G4:2 G4:2 A4:2 F4:2
+  A4:4 G4:4 Bb4:2 Bb4:2 C5:2 G4:2 Bb4:4 A4:4
+  G4:2 G4:2 A4:2 B4:2 C5:4 G4:4 A4:2 D5:2
+  C5:2 B4:2 D5:4 C5:4 C5:4 A4:2 Bb4:2 C5:1
+  D5:1 C5:1 D5:1 C5:4 Bb4:4 G4:2 C5:2 A4:8
+
+Lasst uns froh und munter sein (C-Dur, Viertel = 480 ms, 47 Noten, ca. 19 s)
+  G4:4 G4:4 G4:2 A4:2 G4:2 F4:2 E4:4 E4:4
+  E4:4 R:4 F4:4 F4:4 F4:2 G4:2 F4:2 E4:2
+  D4:4 D4:4 D4:4 R:4 C4:4 D4:4 E4:4 F4:4
+  G4:2 A4:2 G4:2 A4:2 G4:8 C5:4 G4:4 G4:2
+  A4:2 G4:2 F4:2 E4:4 D4:4 G4:8 C5:4 G4:4
+  G4:2 A4:2 G4:2 F4:2 E4:4 D4:4 C4:8
+
+Leise rieselt der Schnee (C-Dur, Viertel = 640 ms, 34 Noten, ca. 15 s)
+  E5:4 E5:2 D5:2 E5:2 D5:2 C5:6~ C5:4 R:2
+  C5:4 A4:2 C5:2 B4:2 A4:2 G4:6~ G4:4 R:2
+  D5:2 C#5:2 D5:2 F5:2 E5:2 D5:2 C5:6~ C5:4
+  R:2 D5:3 A4:1 A4:2 B4:2 A4:2 B4:2 C5:6~
+  C5:4 R:2
+
+O Tannenbaum (G-Dur, Viertel = 500 ms, 48 Noten, ca. 18 s)
+  D4:2 G4:3 G4:1 G4:4 A4:4 B4:3 B4:1 B4:6
+  B4:2 A4:2 B4:2 C5:4 F#4:4 A4:4 G4:4 R:2
+  D5:2 D5:2 B4:2 E5:6 D5:2 D5:2 C5:2 C5:6
+  C5:2 C5:2 A4:2 D5:6 C5:2 C5:2 B4:2 B4:4
+  R:2 D4:2 G4:3 G4:1 G4:4 A4:4 B4:3 B4:1
+  B4:6 B4:2 A4:2 B4:2 C5:4 F#4:4 A4:4 G4:8
+
+Es ist ein Ros entsprungen (F-Dur, Viertel = 720 ms, 47 Noten, ca. 49 s)
+  C5:8 C5:4 C5:4 D5:4 C5:4 C5:8 A4:8 Bb4:8
+  A4:4 G4:8 F4:8 E4:4 F4:8 C5:8 C5:4 C5:4
+  D5:4 C5:4 C5:8 A4:8 Bb4:8 A4:4 G4:8 F4:8
+  E4:4 F4:8 R:4 A4:4 G4:4 E4:4 F4:4 D4:4
+  C4:8 R:4 C5:4 C5:4 C5:4 D5:4 C5:4 C5:8
+  A4:8 Bb4:8 A4:4 G4:8 F4:8 E4:4 F4:8
+
+Ihr Kinderlein, kommet (C-Dur, Viertel = 480 ms, 47 Noten, ca. 15 s)
+  G4:2 G4:4 E4:2 G4:2 G4:4 E4:2 G4:2 F4:4
+  D4:2 F4:2 E4:4 R:2 G4:2 G4:4 E4:2 G4:2
+  G4:4 E4:2 G4:2 F4:4 D4:2 F4:2 E4:4 R:2
+  E4:2 D4:4 D4:2 D4:2 F4:4 F4:2 F4:2 E4:4
+  E4:2 E4:2 A4:4 R:2 A4:2 G4:4 G4:2 G4:2
+  C5:4 G4:2 E4:2 F4:4 D4:2 B3:2 C4:6
+
+Stille Nacht (C-Dur, Viertel = 680 ms, 47 Noten, ca. 24 s)
+  G4:3 A4:1 G4:2 E4:6 G4:3 A4:1 G4:2 E4:6
+  D5:4 D5:2 B4:6 C5:4 C5:2 G4:6 A4:4 A4:2
+  C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6 A4:4
+  A4:2 C5:3 B4:1 A4:2 G4:3 A4:1 G4:2 E4:6
+  D5:3 D5:1 D5:2 F5:3 D5:1 B4:2 C5:6 E5:6
+  C5:3 G4:1 E4:2 G4:3 F4:1 D4:2 C4:12
+
+O du fröhliche (C-Dur, Viertel = 560 ms, 46 Noten, ca. 36 s)
+  G4:8 A4:8 G4:6 F4:2 E4:4 F4:4 G4:8 A4:8
+  G4:6 F4:2 E4:4 F4:4 G4:8 G4:8 A4:8 B4:4
+  C5:4 B4:8 A4:8 G4:16 D4:6 E4:2 D4:4 E4:4
+  F4:6 G4:2 F4:8 E4:6 F4:2 E4:4 F4:4 G4:6
+  A4:2 G4:8 C5:4 B4:4 A4:4 G4:4 C5:4 A4:4
+  G4:4 F4:4 E4:8 D4:8 C4:12 R:4
