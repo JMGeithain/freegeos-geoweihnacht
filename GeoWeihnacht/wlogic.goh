@@ -22,6 +22,12 @@
  *
  ***********************************************************************/
 
+/* Eintragsnummern: 0..36 sind die Kalendertage vom 1.12. bis
+ * 6.1. in Reihenfolge, 37..40 die Adventssonntage mit
+ * eigenem Inhalt, 41 Lukas und 42 Stille Nacht ausserhalb
+ * des Kalenders. NCALENTRY zaehlt nur die Kalender-Eintraege
+ * fuer die Offen-Maske; Advent kann auf einen Dezembertag
+ * fallen und ist trotzdem ein eigener Eintrag. */
 #define NENTRY      43
 #define NCALENTRY   41
 #define ENTRY_LUKAS 41
@@ -122,6 +128,10 @@ AddDays(word y, word m, word d, sword delta,
 static void
 AdventDate(word y, word n, word *om, word *od)
 {
+    /* Vom 24.12. rueckwaerts: wd ist sein Wochentag, also
+     * liegt der 4. Advent wd Tage davor - faellt der 24.12.
+     * auf Sonntag, ist wd 0 und er selbst der 4. Advent.
+     * Fruehere Advente liegen je eine Woche weiter zurueck. */
     word wd = Weekday(y, 12, 24);       /* 0 = Sonntag */
     word oy;
     /* Abstand des 4. Advents zum 24.12.: 0, wenn der 24. ein
@@ -166,6 +176,10 @@ static word
 SeasonPhase(word y, word m, word d, word *seasonYear)
 {
     word am, ad;
+    /* Reihenfolge der Pruefung ist wichtig: Erst die
+     * laufende Saison ab 1. Advent, dann der Januar-Rest
+     * der Vorsaison, dann Rueckblick bis August, sonst
+     * Vorfreude. seasonYear ist immer das Dezemberjahr. */
     sdword today = DayNumber(y, m, d);
     AdventDate(y, 1, &am, &ad);
     if (today >= DayNumber(y, am, ad)) {
@@ -197,6 +211,9 @@ EntryUnlocked(word seasonYear, word phase, word entry,
     word ey, em, ed;
     /* Die Weihnachtsgeschichte ist immer zu lesen, auch
      * ausserhalb der Saison und vor dem Heiligabend. */
+    /* Sonderfaelle zuerst: Sondereintraege und Test-Schalter
+     * oeffnen alles, Rueckblick auch, Vorfreude nichts.
+     * Erst in der Saison entscheidet der Datumsvergleich. */
     if (entry >= ENTRY_LUKAS) return TRUE;
     if (testAll) return TRUE;
     if (phase == PHASE_REVIEW) return TRUE;
@@ -255,6 +272,11 @@ ClampS(sword v, sword lo, sword hi)
 
 /* Leistenhoehen proportional zur Fensterhoehe, mit Grenzen,
  * damit klein lesbar bleibt und gross nicht riesig wird. */
+/* Hoehenbaender der Kalenderansicht von oben nach unten:
+ * Kopf, Tuerchenfeld, Zusatz-Reihe, Sonderknoepfe, Hinweis.
+ * Die Prozentwerte mit Mindest- und Hoechstmassen sind
+ * Erfahrungswerte, damit klein lesbar bleibt und gross
+ * nicht riesig wird; eine Herleitung steht nicht im Code. */
 static sword HeadH(sword H)    { return ClampS(H * 14 / 100, 46, 86); }
 static sword HintH(sword H)    { return ClampS(H / 22, 16, 24); }
 static sword SpecialH(sword H) { return ClampS(H * 30 / 100, 104, 168); }
@@ -338,6 +360,10 @@ CalendarHit(sword x, sword y, sword W, sword H)
 {
     word i;
     sword l, t, r, b;
+    /* Trefferreihenfolge wie Zeichenreihenfolge von oben:
+     * Lukas-Knopf zuerst, dann Tuerchen, Zusatz und Sonder.
+     * Dieselben Rechteck-Funktionen wie beim Zeichnen,
+     * damit Treffer und Bild nie auseinanderlaufen. */
     LukasRect(W, H, &l, &t, &r, &b);
     if (x >= l && x < r && y >= t && y < b) return ENTRY_LUKAS;
     for (i = 0; i < 24; i++) {
@@ -400,6 +426,11 @@ RngSeed(dword s)
 static word
 RngNext(word limit)             /* 0 .. limit-1 */
 {
+    /* Linearer Kongruenzgenerator; benutzt werden die hohen
+     * Bits, weil die niedrigen bei solchen Generatoren
+     * regelmaessige Muster zeigen. Die Konstanten sind die
+     * ueblichen Werte dieser Bauart; eine Quelle steht
+     * nicht im Code. Nur fuer Spiele, nicht fuer Sicherheit. */
     rngState = rngState * 1103515245UL + 12345UL;
     if (!limit) return 0;
     return (word) ((rngState >> 16) % limit);
@@ -417,6 +448,9 @@ RngNext(word limit)             /* 0 .. limit-1 */
 static void
 MemoryShuffle(byte *cards, word pairs)
 {
+    /* Jedes Symbol zweimal hinlegen, dann Fisher-Yates:
+     * von hinten jede Karte mit einer zufaelligen frueheren
+     * tauschen. So ist jede Reihenfolge gleich wahrscheinlich. */
     word i, n = (word) (pairs * 2);
     if (n > MEM_MAX) n = MEM_MAX;
     for (i = 0; i < n; i++) cards[i] = (byte) (i / 2);
@@ -524,6 +558,9 @@ static void
 LightsStep(LightsGame *g, sword *beep)
 {
     *beep = -1;
+    /* Zeigen: Timer zaehlt runter, gegen Ende geht das Licht
+     * aus, dann kommt das naechste mit Ton. Nach dem letzten
+     * wechselt der Zustand auf Eingabe, ohne Ton. */
     if (g->state == LIGHT_SHOW) {
         if (g->timer > 0) {
             g->timer--;
@@ -544,6 +581,9 @@ LightsStep(LightsGame *g, sword *beep)
             g->input = 0;
             g->timer = 0;
         }
+    /* Beim Nachklicken und nach dem Fehler leuchtet das
+     * gewaehlte Licht nur kurz nach; die Folge wird nicht
+     * noch einmal gezeigt. */
     } else if (g->state == LIGHT_INPUT || g->state == LIGHT_OVER) {
         /* Nur das gedrueckte Licht nach kurzer Zeit loeschen */
         if (g->flash >= 0) {
@@ -568,6 +608,10 @@ LightsStep(LightsGame *g, sword *beep)
 static word
 LightsPickGame(LightsGame *g, word i)
 {
+    /* Nur in der Eingabephase zaehlt ein Klick. Falsch
+     * beendet das Spiel sofort, richtig rueckt weiter;
+     * am Rundenende waechst die Folge um eins und das
+     * Spiel wartet wieder auf Start. */
     if (g->state != LIGHT_INPUT || i > 3) return 0;
     g->flash = (sword) i;
     g->timer = LIGHTS_HOLD;
@@ -654,6 +698,10 @@ static word
 SnapFontSize(word role, word want)
 {
     /* Vorhandene Groessen je Rolle, aufsteigend. */
+    /* Vorhandene Bitmap-Groessen je Schriftrolle. Gewaehlt
+     * wird die naechste Groesse, bei Gleichstand die
+     * groessere, damit Text eher lesbar als klein wird.
+     * role wird mit & 3 in den Bereich gezwungen. */
     static const byte sizes[4][6] = {
         { 9, 10, 12, 14, 18, 18 },      /* Berkeley */
         { 9, 10, 12, 14, 18, 18 },      /* Esquire */
@@ -719,6 +767,11 @@ SmallerFontSize(word role, word size)
 static word
 AnimSteps(dword *rem, dword dtTicks, word maxSteps)
 {
+    /* Umrechnung Ticks (60 je Sekunde) auf Schritte (30 je
+     * Sekunde) mit Rest: total ist in Dreissigstel-Ticks
+     * gerechnet, damit kein Bruch verloren geht. Ueber der
+     * Obergrenze wird der Rest verworfen, sonst holte das
+     * Spiel eine lange Pause als Sprung nach. */
     dword total = *rem + dtTicks * 30UL;
     word steps = (word) (total / 60UL);
     *rem = total % 60UL;
@@ -757,6 +810,10 @@ static sword
 SongPosAt(const byte *notes, word count, word unit,
           dword elapsedTicks, dword *nextIn)
 {
+    /* Linearer Durchlauf durch die Noten: Jede Note besitzt
+     * das Zeitfenster ab ihrer Startzeit. nextIn sagt dem
+     * Prozess, wann der naechste Wechsel faellig ist;
+     * -1 heisst Lied zu Ende. */
     dword start = 0;
     word i;
     for (i = 0; i < count; i++) {
@@ -812,6 +869,8 @@ SongTicks(const byte *notes, word count, word unit)
 static word
 NextSongGen(word gen)
 {
+    /* 0 wird uebersprungen, weil 0 als ungueltige Nummer
+     * gilt und alte Meldungen damit nie angenommen werden. */
     gen = (word) (gen + 1);
     return gen ? gen : 1;
 }

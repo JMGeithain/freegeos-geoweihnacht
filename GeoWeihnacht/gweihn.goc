@@ -179,6 +179,12 @@
  * in einem eigenen Codesegment, damit sie nur bei Bedarf in
  * den Speicher geholt werden; der Prozess-Thread liest die
  * Liednoten von dort, der UI-Thread alles Uebrige. */
+/* Reihenfolge beachten: wlogic.goh definiert Eintragsnummern,
+ * Arten und Geometrie, die winhalt.goh und der Rest der Datei
+ * benutzen. Die Inhalte stehen in DrawCode2, damit das Segment
+ * mit Texten und Noten getrennt geladen werden kann; Zeiger
+ * darauf darf man nur benutzen, solange das Segment geladen ist,
+ * darum ist es in gweihn.gp als nicht verwerfbar markiert. */
 @include "wlogic.goh"
 #pragma code_seg("DrawCode2")
 @include "winhalt.goh"
@@ -197,6 +203,11 @@
  * - GCanvasClass: die Zeichenflaeche selbst (UI-Thread):
  *   Zeichnen, Spiele-Timer, Maus und die Nachrichten der
  *   Bedienleiste und der Menues. */
+/* Die Nachrichten sind der einzige Weg zwischen den Threads:
+ * Die Oberflaeche bestellt beim Prozess nur Lied, Stopp und
+ * Spielton; der Prozess meldet Notenwechsel zurueck. Menue-
+ * Listen liefern ihre Kennung als selection, deshalb muessen
+ * die GII_identifier-Werte unten zu den Konstanten passen. */
 @class GProcessClass, GenProcessClass;
     @message void MSG_GP_PLAY(word song, word gen);
     @message void MSG_GP_STOP();
@@ -638,6 +649,14 @@ static dword   sAnimRem;
 
 /* --- Spielstaende (nur UI-Thread) --- */
 /* Memory */
+/* Spielstaende bleiben beim Wechsel des Tuerchens liegen,
+ * werden aber von InitGame bei jedem Oeffnen neu gesetzt.
+ * Memory: memFirst ist die erste offene Karte oder -1,
+ * memFlip die Restzeit, bis ein falsches Paar wieder zufaellt.
+ * Fangen rechnet in Promille des Feldes (0..1000), damit die
+ * Geometrie bei jeder Fenstergroesse dieselbe bleibt.
+ * Kugelraten: guessDone ist je Platz 0 offen, 1 geraten,
+ * 2 Treffer; guessCursor ist die Tastatur-Auswahl (1-basiert). */
 static byte    memCards[MEM_MAX];
 static byte    memState[MEM_MAX];   /* 0 verdeckt, 1 offen, 2 Paar */
 static word    memPairs, memFound, memMoves;
@@ -665,6 +684,10 @@ static Boolean guessWin;
  * FM-Stimme fuer Melodie und Spieltoene. playSong/playIdx
  * merken, welches Lied gerade laeuft; der Timer bestellt
  * Note fuer Note. */
+/* Nur der Prozess-Thread fasst hNote und die play*-Werte an.
+ * Die Oberflaeche kennt nur sPlaying/sNoteIdx/sSongGen; so
+ * kann kein UI-Zeichnen ein Klang-Handle freigeben, das der
+ * Prozess gerade benutzt, und umgekehrt. */
 static MemHandle hNote;
 static sword   playSong = -1;
 /* Nummer der Wiedergabe, die der Prozess gerade spielt;
@@ -723,6 +746,11 @@ RefreshDate(void)
 static const word freqBase[12] = {
     262, 277, 294, 311, 330, 349, 370, 392, 415, 440, 466, 494
 };
+/* Ganzzahlig statt Gleitkomma: Die Oktave entsteht durch
+ * wiederholtes Verdoppeln/Halbieren der Grundfrequenz.
+ * Beim Halbieren geht je Oktave etwas Genauigkeit verloren;
+ * fuer die Spieluhr ist das unhoerbar und der Code bleibt
+ * auch auf Systemen ohne Coprozessor berechenbar. */
 static word
 MidiFreq(word midi)
 {
@@ -780,6 +808,10 @@ SoundDropNote(void)
 
 /* Ton auf der aktuellen Stimme anschlagen; FALSE bei
  * Treiberfehler, damit der Aufrufer neu belegen kann. */
+/* Reihenfolge ist Absicht: erst den alten Ton stoppen, dann
+ * Tonhoehe, Dauer und Patch neu einstellen, dann starten.
+ * Jeder Schritt meldet seinen Fehler einzeln zurueck, damit
+ * PlayTone eine tote Stimme erkennen und ersetzen kann. */
 static Boolean
 PlayToneOnce(word freq, word ms, word vol)
 {
@@ -805,6 +837,10 @@ PlayTone(word freq, word ms)
     dword vol;
     if (!freq) return;
     if (!hNote && !AllocNoteVoice()) return;
+    /* Die Formel bildet 30..100 Prozent auf den Dynamic-
+     * Bereich des Treibers ab. Grundwert und Deckel sind im
+     * Code nicht hergeleitet; es sind Erfahrungswerte, die
+     * auf der Zielhardware nicht uebersteuern sollen. */
     vol = 0x5000UL + (dword) sVol * 0x100;
     if (vol > 0xd000) vol = 0xd000;
     if (!PlayToneOnce(freq, ms, (word) vol)) {
@@ -921,6 +957,9 @@ SongStep(void)
     } else {
         StopTone();                 /* Pause: Ton aus */
     }
+    /* Die Meldung geht erst nach dem Anschlag raus; die
+     * Oberflaeche rechnet die klingende Note ohnehin aus ihrer
+     * eigenen Startzeit nach und zeichnet nur zwei Noten neu. */
     @send GCanvas::MSG_GW_NOTE(playIdx, playGen);
     playIdx++;
     if (nextIn > 600) nextIn = 600;     /* Notbremse, nie noetig */
@@ -990,6 +1029,9 @@ ReadSettings(void)
 {
     word w, i, savedSeason = 0;
 
+    /* Nur Werte uebernehmen, die das Menue auch anbieten kann;
+     * ein von Hand verbogener INI-Wert darf keine ungueltige
+     * Auswahl oder ein fremdes Instrument erzeugen. */
     if (!InitFileReadInteger(INI_CAT, "Lautstaerke", &w) &&
         (w == 30 || w == 50 || w == 75 || w == 100))
         sVol = (byte) w;
@@ -998,6 +1040,9 @@ ReadSettings(void)
         sInstr = (byte) w;
     if (!InitFileReadInteger(INI_CAT, "Saison", &w))
         savedSeason = w;
+    /* Die Offen-Maske gilt nur fuer die gespeicherte Saison.
+     * In einer neuen Saison bleiben die Worte 0, also alle
+     * Tuerchen geschlossen, auch wenn alte Eintraege da sind. */
     for (i = 0; i < 3; i++) {
         char key[8];
         key[0] = 'O'; key[1] = 'f'; key[2] = 'f'; key[3] = 'e';
@@ -1041,6 +1086,9 @@ WriteSettings(void)
     word          w;
     Boolean       colKnown;
 
+    /* Erst Datum, Saison und Einstellungen, dann Klang, dann
+     * baut die Oberklasse die Oberflaeche. So stehen die Menue-
+     * Auswahlen unten schon auf den gespeicherten Werten. */
     RefreshDate();
     ReadSettings();
     colKnown = !InitFileReadInteger(INI_CAT, "Farben", &w);
@@ -1051,6 +1099,9 @@ WriteSettings(void)
      * den @object-Beschreibungen. */
     @callsuper();
 
+    /* Nur ohne gespeicherten Farbwert entscheidet die Anzeige:
+     * Wer Echtfarben von Hand gewaehlt hat, behaelt sie auch
+     * auf einer 16-Farben-Anzeige und umgekehrt. */
     /* Bei 16 Farben (oder weniger) gleich "16 Farben" waehlen */
     if (!colKnown) {
         @call GApp::MSG_GEN_APPLICATION_GET_DISPLAY_SCHEME(&ds);
@@ -1089,6 +1140,9 @@ WriteSettings(void)
  * Notenmeldung zurueck, damit alte Meldungen erkennbar sind. */
 @method GProcessClass, MSG_GP_PLAY
 {
+    /* Ein laufendes Lied wird immer zuerst gestoppt, auch wenn
+     * dasselbe Lied neu startet; sonst blieben zwei Timer-
+     * Ketten mit derselben Wiedergabe-Nummer am Leben. */
     StopSong();
     playGen = gen;
     if (song < NSONG) {
@@ -1240,6 +1294,11 @@ static const byte colTab[NCOLORS][4] = {
     { 11, 0x30, 0x90, 0xE0 }    /* Licht blau */
 };
 
+/* Die drei Farbhelfer sind die einzige Stelle, die zwischen
+ * Echtfarben und 16-Farben-Index umschaltet. Sie setzen nur
+ * die jeweilige Zeichenfarbe im curGs; wer Flaeche, Text und
+ * Linie braucht, muss alle drei getrennt einstellen. Der
+ * Index c wird nicht geprueft - alle Aufrufer nutzen CL_... */
 static void
 GArea(byte c)
 {
@@ -1335,6 +1394,9 @@ FitFont(word role, word want, Boolean bold,
 
 /* Zahl v als Dezimaltext nach buf schreiben (mindestens
  * 6 Zeichen Platz), Stellenzahl zurueckgeben. */
+/* Rueckwaerts sammeln und umdrehen, weil die Einerstelle
+ * zuerst entsteht. Der Aufrufer muss mindestens 6 Zeichen
+ * Platz geben (5 Ziffern plus Null); geprueft wird das nicht. */
 static word
 UtoA(word v, char *buf)
 {
@@ -1350,6 +1412,9 @@ UtoA(word v, char *buf)
 }
 
 /* Text an buf anhaengen (buf muss gross genug sein). */
+/* Cat/CatNum pruefen keine Pufferlaenge. Alle Aufrufer geben
+ * feste Puffer und kurze Texte; wer hier lange Inhalte
+ * anhaengt, muss die Groesse selbst nachrechnen. */
 static void
 Cat(char *buf, const char *s)
 {
@@ -1408,6 +1473,10 @@ EntryName(word entry, char *buf)
     word ey, em, ed;
     buf[0] = 0;
     if (entry >= ENTRY_ADVENT1 && entry <= 40) {
+    /* Die Nummern sind die Eintragsnummern aus wlogic.goh:
+     * 23..25 Heiligabend und Feiertage, 30/31 Jahreswechsel,
+     * 36 Drei Koenige, danach Advent und Sondereintraege.
+     * Alles andere bekommt sein Kalenderdatum als Namen. */
         CatNum(buf, entry - ENTRY_ADVENT1 + 1);
         Cat(buf, ". Advent");
         return;
@@ -1635,6 +1704,9 @@ WrapText(const char *s, sword x, sword y, sword w, sword lineH,
     /* Sicherheitsrand: Die gemessene Wortbreite der
      * Bitmapschriften ist etwas kleiner als die gezeichnete,
      * sonst laeuft die letzte Zeile ueber den Rand. */
+    /* Rechts bleibt ein Rand, damit der Text nicht am
+     * Papierrand klebt; sehr schmale Flaechen behalten ihre
+     * Breite, statt negativ zu werden. */
     if (w > 24) w = (sword) (w - 16);
 
     /* Wort fuer Wort: Woerter werden auf eine Zeile gelegt,
@@ -1645,6 +1717,12 @@ WrapText(const char *s, sword x, sword y, sword w, sword lineH,
         const char *lineEnd = p;
         sword width = 0;
 
+        /* Eine Zeile wortweise fuellen: Erst Leerzeichen
+         * ueberspringen, dann das naechste Wort messen. Passt
+         * es nicht mehr, beginnt es die naechste Zeile. Ein
+         * einzelnes Wort, das breiter als die Zeile ist, wird
+         * trotzdem genommen und ragt heraus - die Inhalte
+         * enthalten keine solchen Woerter. */
         while (*p && *p != '\n') {
             const char *wordStart;
             word wordLen, wordW;
@@ -1666,6 +1744,9 @@ WrapText(const char *s, sword x, sword y, sword w, sword lineH,
         }
         /* Leerzeilen nicht zeichnen: GrDrawText mit Laenge 0
          * wuerde den ganzen Resttext in eine Zeile malen. */
+        /* Gezaehlt wird jede Zeile, gezeichnet nur das Fenster
+         * skipLines..skipLines+maxLines. Mit draw FALSE dient
+         * dieselbe Rechnung als reine Zeilenzaehlung. */
         if (draw && lineEnd > lineStart &&
             line >= skipLines && line < skipLines + maxLines) {
             GrDrawText(curGs, x,
@@ -1760,6 +1841,9 @@ PaintDoor(word entry, sword l, sword t, sword r, sword b,
           const char *label, const char *sub, Boolean big,
           Boolean numeric)
 {
+    /* Drei Zustaende, drei Farben: verschlossen dunkel,
+     * offen aber noch nicht besucht kraeftig, besucht hell
+     * wie Papier. Heute bekommt zusaetzlich den Goldrahmen. */
     Boolean unlocked = EntryUnlocked(sSeason, sPhase, entry,
                                      sTodayY, sTodayM, sTodayD,
                                      sTestAll);
@@ -1816,6 +1900,9 @@ PaintDoor(word entry, sword l, sword t, sword r, sword b,
      * Beschriftung und ueber der zweiten Zeile. */
     {
         sword cy = sDoorCy;
+        /* Symbolwahl: Schloss schlaegt alles, Advent zeigt
+         * Kerzen, sonst nur bei genug Hoehe das Art-Symbol,
+         * damit kleine Zusatz-Tuerchen nicht ueberladen sind. */
         if (!unlocked) {
             DrawLock(cx, cy, ClampS((b - t) / 6, 5, 11), CL_GOLDHI);
         } else if (entry >= ENTRY_ADVENT1 && entry <= 40) {
@@ -1864,6 +1951,9 @@ PaintCalendar(void)
     sword l, t, r, b;
     char buf[96], buf2[64], sub[40];
 
+    /* Kopf: Baum, Titel, heutiges Datum und Saison-Zeile.
+     * Die Saison-Zeile erklaert zugleich die Phase: laufende
+     * Saison, Rueckblick oder Vorfreude mit Countdown. */
     PaintSky();
 
     /* Kopf: Baum, Titel, Datum und Saison */
@@ -2163,6 +2253,9 @@ PaintTextEntry(void)
      * Gesamtzeilenzahl kommt als Rueckgabe fuer den Balken.
      * Gescrollt wird hoechstens bis zur letzten Seite, das
      * prueft der naechste Durchlauf mit der bekannten Zahl. */
+    /* Scrollstand vor dem Zeichnen in den gueltigen Bereich
+     * ziehen: Nach Vergroessern des Fensters darf keine
+     * leere Seite unter dem Text stehen bleiben. */
     if (sTextTotal > maxLines && sScroll + maxLines > sTextTotal)
         sScroll = (word) (sTextTotal - maxLines);
     if (sTextTotal && sTextTotal <= maxLines) sScroll = 0;
@@ -2170,6 +2263,10 @@ PaintTextEntry(void)
     sTextTotal = total;
 
     /* Rollbalken und Pfeile, wenn der Text laenger ist */
+        /* Eigene Rollbalken-Zeichnung mit Pfeilknopf oben und
+         * unten; der Daumen ist so hoch wie der sichtbare
+         * Anteil und wandert proportional zum Scrollstand.
+         * Getroffen werden nur die Pfeile, nicht der Daumen. */
     if (total > maxLines) {
         sword trackT = BodyTop() + 34, trackB = BodyBot() - 34;
         sword thumbH, thumbT;
@@ -2268,6 +2365,9 @@ NoteGeom(const WSong *song, word idx,
     end = start + per;
     if (end > song->count) end = song->count;
     *y0 = SongTop() + (sword) sys * staffH + *sp * 2;
+    /* Waagerecht wird nach Dauer gewichtet, aber gedempft:
+     * Eine doppelt so lange Note bekommt nicht doppelt so
+     * viel Platz, sonst draengen sich die kurzen Noten. */
     for (i = start; i < end; i++) {
         byte dur = song->notes[i * 3 + 1];
         wsum = (word) (wsum + (dur <= 1 ? 2 : dur == 2 ? 3 :
@@ -2288,6 +2388,9 @@ NoteGeom(const WSong *song, word idx,
     /* Stufe 38 = F5 (oberste Linie), jede Stufe ein halber
      * Linienabstand nach unten. Pausen haben keine Stufe
      * (0) und sitzen unter der Mittellinie. */
+    /* Senkrecht zaehlt die Stufe im Notensystem, nicht die
+     * Tonhoehe: 38 ist die oberste Linie, jede Stufe ist ein
+     * halber Linienabstand. Pausen sitzen in der Mitte. */
     if (song->notes[idx * 3] == 0)
         *ny = *y0 + *sp * 2;
     else
@@ -2314,6 +2417,9 @@ PaintNote(const WSong *song, word idx, Boolean cur, Boolean erase)
     step = song->notes[idx * 3 + 2];
 
     NoteGeom(song, idx, &nx, &ny, &y0, &sp);
+    /* Beim Teilbild erst das alte Notenbild mit Papierfarbe
+     * loeschen und die Linien darunter neu ziehen, sonst
+     * blieben Reste der roten Hervorhebung stehen. */
     if (erase) {
         sword l = nx - sp - 11, r = nx + sp + 6;
         sword t = ny - sp * 3 - 4, b = ny + sp * 3 + 4;
@@ -2344,6 +2450,8 @@ PaintNote(const WSong *song, word idx, Boolean cur, Boolean erase)
     GLine(CL_INK);
     {
         sword st;
+    /* Hilfslinien unter und ueber dem System, je nachdem,
+     * wie weit die Stufe ausserhalb der fuenf Linien liegt. */
         for (st = 28; st < 30; st += 2)
             if (step <= st)
                 GrDrawLine(curGs, nx - sp, y0 + (38 - st) * sp / 2,
@@ -2356,6 +2464,10 @@ PaintNote(const WSong *song, word idx, Boolean cur, Boolean erase)
     /* Vorzeichen, wenn der Ton nicht der Stammton ist
      * (in Berkeley, wie aller Text). */
     {
+    /* Vorzeichen aus dem Vergleich mit der Stammtontreppe:
+     * Weicht die Tonhoehe vom Naturton der Stufe ab, steht
+     * ein Kreuz oder b davor. Die Tonart wird nicht
+     * ausgewertet, jedes Vorzeichen wird ausgeschrieben. */
         static const byte naturalSemi[7] =
             { 0, 2, 4, 5, 7, 9, 11 };
         word nat = 12 * (step / 7 + 1) + naturalSemi[step % 7];
@@ -2382,6 +2494,9 @@ PaintNote(const WSong *song, word idx, Boolean cur, Boolean erase)
     /* Hals nach oben oder unten (ganze Note ohne Hals),
      * Faehnchen: eins bei Achteln (2) und punktierten Achteln
      * (3), zwei bei Sechzehnteln (1) - Version 1.2. */
+    /* Halsrichtung nach Lage: unter der Mittellinie (Stufe
+     * 34) nach oben, darueber nach unten. Faehnchen nur
+     * bei Achteln und Sechzehnteln, doppelt beim Sechzehntel. */
     if (dur < 16) {
         sword hx = (step < 34) ? nx + sp * 2 / 3 : nx - sp * 2 / 3;
         sword hy = (step < 34) ? ny - sp * 3 : ny + sp * 3;
@@ -2405,6 +2520,9 @@ PaintNote(const WSong *song, word idx, Boolean cur, Boolean erase)
     /* Haltebogen zur naechsten Note gleicher Tonhoehe, wenn
      * sie im selben System steht: kleine Parabel ueber bzw.
      * unter den Koepfen, der Halsseite gegenueber. */
+    /* Haltebogen als acht kurze Liniensegmente mit
+     * parabolischer Woelbung, nur innerhalb desselben
+     * Systems; ueber einen Zeilenumbruch wird er weggelassen. */
     if ((midiRaw & 128) && idx + 1 < song->count) {
         sword nx2, ny2, y02, sp2, k;
         NoteGeom(song, (word) (idx + 1), &nx2, &ny2, &y02, &sp2);
@@ -2453,6 +2571,11 @@ NoteRect(const WSong *song, word idx,
  * Die Form: Spirale um die G-Linie (zweite Linie von unten),
  * senkrechter Zug, der oben ueber das System hinausragt, und
  * unten der Haken/Schwanz unter dem System. */
+/* Punktliste des Violinschluessels als Polygon. Woher die
+ * Punkte stammen, steht nicht im Code; sie sind auf ein
+ * 16er-Raster bezogen und werden in DrawGClef auf den
+ * Linienabstand sp skaliert. Nicht von Hand nachbessern,
+ * ohne das Notenblatt in beiden Groessen anzusehen. */
 static const sword gClef[121][2] = {
     {  30,   0}, {  33,  16}, {  32,  18}, {  32,  21}, {  27,  26}, {  25,  27}, {  16,  27}, {  14,  26},
     {  10,  22}, {   9,  20}, {   9,  16}, {  12,  11}, {  14,  10}, {  17,  10}, {  19,  11}, {  22,  14},
@@ -2511,6 +2634,9 @@ PaintSongEntry(void)
                top - (sword) FontSmall() - 2, buf, strlen(buf));
 
     SongLayout(song, &systems, &per, &staffH, &sp);
+    /* Je System: Papierflaeche, fuenf Linien, Schluessel,
+     * dann die Noten dieses Abschnitts. Die klingende Note
+     * wird gleich rot gezeichnet, wenn das Lied laeuft. */
     for (sys = 0; sys < systems; sys++) {
         sword y0 = top + (sword) sys * staffH + sp * 2;
         sword x1 = W - 30;
@@ -2725,6 +2851,8 @@ PaintCatchDynamic(void)
     char buf[96];
     sword fl, ft, fr, fb, bx, by;
     word i;
+    /* Punktestand, Gefangene und Restzeit in Sekunden;
+     * die Zeit zaehlt Spielschritte zu 1/30 Sekunde. */
     buf[0] = 0;
     Cat(buf, "Punkte: ");
     CatNum(buf, catchScore);
@@ -2845,6 +2973,9 @@ PaintLightsDynamic(void)
         LightRect(3, &x1, &y1, &r);
         LineW(x0, y0 - r - 14, x1, y1 - r - 14, 3, CL_GREEN);
     }
+    /* Jedes Licht an seiner Schnur; das aktive bekommt
+     * einen hellen Schein dahinter. Die Nummer hilft bei
+     * der Tastaturbedienung mit den Tasten 1 bis 4. */
     for (i = 0; i < 4; i++) {
         sword cx, cy, r;
         Boolean lit = ((sword) i == lights.flash);
@@ -2988,6 +3119,9 @@ PaintAll(void)
 static void
 FreeBuffer(void)
 {
+    /* Handles erst aus der Buchfuehrung nehmen, dann
+     * zerstoeren: So kann kein zweiter Aufruf dieselbe
+     * Bitmap noch einmal freigeben. Nur UI-Thread. */
     GStateHandle gs = sBufGs;
     sBufGs = NullHandle;
     sBufBlock = NullHandle;
@@ -3007,6 +3141,9 @@ EnsureBuffer(void)
      * Farbwahl und gleicher Clipboard-Datei: Gehoert der
      * Block zu einer inzwischen geschlossenen Datei, darf er
      * nicht mehr angefasst werden. */
+    /* Wiederverwenden nur, wenn Datei, Groesse und Farbmodus
+     * noch stimmen; sonst neu anlegen. Echtfarben braucht
+     * eine 24-Bit-Bitmap, 16 Farben kommt mit 4 Bit aus. */
     if (sBufBlock && sBufGs && clipFile && sBufFile == clipFile &&
         sBufW == W && sBufH == H && sBufRgb == sRgb)
         return TRUE;
@@ -3031,6 +3168,9 @@ PaintBuffered(void)
 {
     GStateHandle screenGs = curGs;
 
+    /* Ohne Puffer (keine Clipboard-Datei, kein Speicher)
+     * direkt auf den Bildschirm zeichnen: langsamer und
+     * mit Flackern, aber immer ein vollstaendiges Bild. */
     if (!EnsureBuffer()) {
         PaintAll();
         return;
@@ -3086,6 +3226,10 @@ RedrawFull(void)
 static Boolean
 BeginPartial(void)
 {
+    /* Teilbild nur, wenn der Puffer das aktuelle Gesamtbild
+     * enthaelt; sonst wuerde ein Ausschnitt aus einem alten
+     * Bild auf den Schirm kopiert. Aufrufer zeichnet dann
+     * einmal ganz neu und stellt sBufValid wieder her. */
     if (sPartial) return FALSE;     /* keine Verschachtelung */
     if (!EnsureBuffer() || !sBufValid) return FALSE;
     if (!BeginDirect()) return FALSE;
@@ -3105,6 +3249,9 @@ EndPartial(sword l, sword t, sword r, sword b)
     /* Rechteck klemmen und nur mit echter Flaeche blitten:
      * Ein leeres oder verdrehtes Rechteck (r <= l) geht nie
      * an Clip- und Bitmap-Routinen (Version 1.3). */
+    /* Die ganze Puffer-Bitmap wird ausgegeben, aber auf das
+     * geaenderte Rechteck beschnitten. Clip-Zustand vorher
+     * sichern und danach wiederherstellen. */
     if (curGs && sBufBlock && sBufFile &&
         RectClip(l, t, r, b, W, H, &cl, &ct, &cr, &cb)) {
         GrSaveState(curGs);
@@ -3129,6 +3276,10 @@ EndPartial(sword l, sword t, sword r, sword b)
 static void
 ArmTimer(void)
 {
+    /* Ein einziger Einmal-Timer, der sich selbst neu
+     * bestellt, solange ein Spiel laeuft. Zwei Ticks Abstand
+     * geben der Oberflaeche Luft zwischen den Schritten;
+     * die echte Schrittzahl rechnet AnimStep aus der Zeit. */
     if (!sTimerPending) {
         sTimer = TimerStart(TIMER_EVENT_ONE_SHOT, @GCanvas, 2,
                             MSG_GW_ANIM, 0, &sTimerId);
@@ -3177,6 +3328,10 @@ StartAnimClock(void)
  * der Puffer aus, wird das ganze Bild gezeichnet. --- */
 
 /* Aktionsknopf (Abspielen/Stopp/Neu starten) erneuern. */
+/* Teilbilder fuer die haeufigen kleinen Aenderungen. Alle
+ * folgen demselben Muster: BeginPartial versuchen, sonst
+ * ganz neu zeichnen; nur den geaenderten Ausschnitt in den
+ * Puffer malen und genau diesen Ausschnitt ausgeben. */
 static void
 RedrawActionButton(void)
 {
@@ -3304,6 +3459,10 @@ Beep(word freq, word ms)
 static void
 StopPlaying(void)
 {
+    /* Wiedergabe-Nummer weiterzaehlen, bevor der Stopp raus
+     * geht: Alle noch eingereihten Notenmeldungen des alten
+     * Lieds werden dadurch ungueltig, auch wenn sie erst
+     * nach dem Stopp bei der Oberflaeche ankommen. */
     if (sPlaying) {
         sword old = sNoteIdx;
         /* Nummer weiterzaehlen, bevor der Stopp rausgeht:
@@ -3325,6 +3484,10 @@ static void
 InitMemory(void)
 {
     word i;
+    /* param ist die Paarzahl des Eintrags, auf 4..8
+     * geklemmt. Der Zufalls-Start mischt Uhrzeit und
+     * Eintragsnummer, damit jedes Tuerchen anders mischt;
+     * die Konstante ist ein Erfahrungswert ohne Herleitung. */
     memPairs = (word) wEntries[sEntry].param;
     if (memPairs < 4) memPairs = 4;
     if (memPairs > 8) memPairs = 8;
@@ -3408,6 +3571,9 @@ static void
 OpenEntry(word entry)
 {
     if (!EntryIndexValid((sword) entry)) return;
+    /* Datum bei jedem Oeffnen neu lesen, damit ein
+     * Datumswechsel um Mitternacht ohne Neustart wirkt.
+     * Verschlossen heisst: Meldung, tiefer Ton, kein Wechsel. */
     RefreshDate();
     if (!EntryUnlocked(sSeason, sPhase, entry,
                        sTodayY, sTodayM, sTodayD, sTestAll)) {
@@ -3424,6 +3590,9 @@ OpenEntry(word entry)
         RedrawFull();
         return;
     }
+    /* Erst altes Lied und alten Timer anhalten, dann den
+     * Eintrag wechseln; so zeigt kein Teilbild kurz den
+     * neuen Eintrag mit altem Spielstand. */
     StopPlaying();
     StopAnimTimer();
     sPrevEntry = sEntry;
@@ -3435,6 +3604,10 @@ OpenEntry(word entry)
     /* Geoeffnete Tuerchen merken - aber nicht, wenn sie nur
      * durch den Test-Schalter offen waren, damit der normale
      * Kalender nicht vorgreift. */
+    /* Als geoeffnet gilt nur, wer ohne Test-Schalter offen
+     * war; sonst wuerde das Pruefen alle Tuerchen als
+     * besucht markieren. Sofort speichern, nicht erst
+     * beim Beenden, falls das Programm abstuerzt. */
     if (entry < NCALENTRY &&
         EntryUnlocked(sSeason, sPhase, entry,
                       sTodayY, sTodayM, sTodayD, FALSE)) {
@@ -3451,6 +3624,10 @@ OpenEntry(word entry)
 static void
 GoBack(void)
 {
+    /* Zurueck haelt Lied und Timer an und setzt Lichter
+     * und Fangen in den Wartezustand. Von Stille Nacht
+     * geht es zurueck zur Weihnachtsgeschichte, sonst
+     * in den Kalender mit frischem Datum. */
     StopPlaying();
     StopAnimTimer();
     catchRun = FALSE;
@@ -3485,6 +3662,9 @@ DoAction(void)
     const WEntry *e;
     if (sView != VIEW_ENTRY || sEntry < 0) return;
     e = &wEntries[sEntry];
+    /* Die eine Aktionstaste bedeutet je nach Art: Lied
+     * abspielen/stoppen, zum verknuepften Eintrag wechseln,
+     * Lichter starten oder Spiel neu starten. */
     if (e->kind == KIND_SONG) {
         if (sPlaying) {
             StopPlaying();
@@ -3528,11 +3708,17 @@ static void
 MemoryPick(word i)
 {
     sword first;
+    /* Waehrend ein falsches Paar noch offen liegt (memFlip),
+     * ist keine weitere Karte waehlbar; sonst koennte man
+     * drei Karten gleichzeitig sehen. */
     if (memWin || memFlip > 0 || i >= memPairs * 2) return;
     if (memState[i] != 0) return;
     first = memFirst;
     memState[i] = 1;
     Beep(660, 70);
+    /* Erste Karte bleibt offen liegen, zweite entscheidet:
+     * Paar bleibt gold liegen, Nichtpaar faellt nach der
+     * memFlip-Zeit wieder zu. Gezaehlt wird je Paarversuch. */
     if (memFirst < 0) {
         memFirst = (sword) i;
     } else {
@@ -3564,6 +3750,10 @@ static void
 LightsPick(word i)
 {
     static const word tone[4] = { 523, 659, 784, 1047 };
+    /* Ergebnis aus wlogic: 0 ignoriert, 1 richtig weiter,
+     * 2 Runde geschafft, 3 falsch und vorbei. Die
+     * Bestleistung ist die geschaffte Laenge, also len-1,
+     * weil len schon auf die naechste Runde erhoeht wurde. */
     word result = LightsPickGame(&lights, i);
     if (!result) return;            /* gesperrt: nichts tun */
     Beep(tone[i], 180);
@@ -3624,6 +3814,10 @@ static void
 CatchStepOnce(word *beep)
 {
     word i;
+    /* param waehlt die Variante: 1 Sterne schneller,
+     * 2 Feuerwerk am schnellsten, sonst Schneeflocken.
+     * Die Grundgeschwindigkeiten sind Erfahrungswerte in
+     * Promille je Schritt, ohne Herleitung im Code. */
     word speedBase = (wEntries[sEntry].param == 1) ? 17 :
                      (wEntries[sEntry].param == 2) ? 14 : 11;
     if (catchOver) return;
@@ -3634,6 +3828,10 @@ CatchStepOnce(word *beep)
         return;
     }
     /* Neue Faller nachschieben */
+    /* Alle 16 Schritte ein neues Stueck, wenn ein Platz
+     * frei ist; die Art wird je nach Variante festgelegt,
+     * damit am Nikolaus nur Sterne und an Silvester nur
+     * Feuerwerk faellt. */
     if (catchSpawn > 0) catchSpawn--;
     else {
         for (i = 0; i < CATCH_MAX; i++) {
@@ -3652,6 +3850,11 @@ CatchStepOnce(word *beep)
         catchSpawn = 16;
     }
     /* Fallen lassen und fangen */
+    /* Fangen entscheidet ein Fenster um die Korbhoehe
+     * (y 905..975 Promille) und der waagerechte Abstand.
+     * Punkte: Feuerwerk 20, Stern 10, Flocke 5. beep ist
+     * ein einzelner Rueckgabewert; fallen zwei Stuecke im
+     * selben Schritt, klingt nur der letzte Ton. */
     for (i = 0; i < CATCH_MAX; i++) {
         sword dx;
         if (!fallers[i].on) continue;
@@ -3707,6 +3910,11 @@ static void
 AnimStep(void)
 {
     Boolean again = FALSE;
+    /* Echte Zeit statt Nachrichtenzahl: Aus den Ticks seit
+     * dem letzten Schritt werden 30 Schritte je Sekunde
+     * gerechnet, der Rest bleibt in sAnimRem stehen. Mehr
+     * als 30 Ticks werden gekappt, damit ein langsames
+     * Zeichnen keinen Sprung im Spiel erzeugt. */
     dword now = TimerGetCount();
     dword dt = now - sAnimLast;
     word steps, k;
@@ -3731,6 +3939,9 @@ AnimStep(void)
 
     if (sView == VIEW_ENTRY && sEntry >= 0) {
         byte kind = wEntries[sEntry].kind;
+        /* Memory: Nach Ablauf der memFlip-Zeit fallen die
+         * beiden offenen Karten wieder zu; gefunden werden
+         * sie ueber den Zustand 1, nicht ueber memFirst. */
         if (kind == KIND_MEMORY && memFlip > 0) {
             memFlip = (sword) (memFlip - (sword) steps);
             if (memFlip <= 0) {
@@ -3750,12 +3961,18 @@ AnimStep(void)
             } else {
                 again = TRUE;
             }
+        /* Fangen: alle faelligen Schritte auf einmal rechnen,
+         * aber nur einmal zeichnen und hoechstens einen Ton
+         * spielen, sonst holt das Bild die Zeit nie auf. */
         } else if (kind == KIND_CATCH && catchRun && !catchOver) {
             for (k = 0; k < steps && catchRun; k++)
                 CatchStepOnce(&beep);
             if (beep) Beep(beep, beep == 880 ? 350 : 90);
             RedrawCatch();
             again = catchRun;
+        /* Lichter: Nur neu zeichnen, wenn sich Licht, Zustand
+         * oder Ton geaendert hat; der Aktionsknopf wechselt
+         * zwischen Start und Neu starten mit dem Zustand. */
         } else if (kind == KIND_LIGHTS &&
                    (lights.state == LIGHT_SHOW ||
                     lights.flash >= 0)) {
@@ -3802,6 +4019,10 @@ Fullscreen(void)
 
 @method GCanvasClass, MSG_VIS_DRAW
 {
+    /* Groesse und Ursprung aus den Objektgrenzen uebernehmen,
+     * dann mit verschobenem Ursprung zeichnen, damit alle
+     * Zeichenhelfer in logischen Koordinaten arbeiten.
+     * GState-Zustand vorher sichern und danach herstellen. */
     orgX = pself->VI_bounds.R_left;
     orgY = pself->VI_bounds.R_top;
     if (pself->VI_bounds.R_right - orgX > 40)
@@ -3831,6 +4052,9 @@ Fullscreen(void)
 /* Test-Schalter aus dem Menue Kalender. */
 @method GCanvasClass, MSG_GW_SET_TEST
 {
+    /* Test-Schalter meldet seinen Zustand in der Statuszeile
+     * und gibt den Fokus an die Zeichenflaeche zurueck,
+     * damit Pfeile sofort wieder die Tuerchen steuern. */
     sTestAll = (selection == TEST_ON);
     sMsg[0] = 0;
     Cat(sMsg, sTestAll ?
@@ -3890,6 +4114,10 @@ Fullscreen(void)
     sword old = sNoteIdx;
     sword nowIdx;
 
+    /* Erst Wiedergabe-Nummer pruefen, dann Ansicht und Art:
+     * Eine alte Meldung darf weder eine Note eines anderen
+     * Lieds zeichnen noch die Anzeige stoppen. 999 ist das
+     * Stopp-Zeichen des Prozess-Threads. */
     if (!SongMsgAccept(gen, sSongGen)) return;
     if (sView != VIEW_ENTRY || !EntryIndexValid(sEntry) ||
         wEntries[sEntry].kind != KIND_SONG ||
@@ -3907,6 +4135,10 @@ Fullscreen(void)
     }
     if (!sPlaying) return;      /* Meldung eines gestoppten Lieds */
     if (!NoteIndexValid(song->count, (sword) idx)) return;
+    /* Die klingende Note wird aus der echten Zeit seit
+     * Liedbeginn nachgerechnet, nicht aus der Meldung
+     * uebernommen; eine verspaetete Meldung zeigt so die
+     * richtige Note. Gleiche Note: nichts neu zeichnen. */
     nowIdx = SongPosAt(song->notes, song->count, song->unit,
                        TimerGetCount() - sSongStart, 0);
     if (nowIdx < 0) nowIdx = (sword) idx;
@@ -3933,6 +4165,10 @@ Fullscreen(void)
     Boolean first = (flags & CF_FIRST_PRESS) != 0;
     Boolean rel = (flags & CF_RELEASE) != 0;
 
+    /* Loslassen zaehlt nie. Steuer-Tasten (Esc, Eingabe,
+     * F1, F11, Pfeile) laufen getrennt von Buchstaben;
+     * alles Unbekannte geht an die Oberklasse zurueck,
+     * damit Menue-Kuerzel und Hilfe weiter funktionieren. */
     if (rel) return;
     if (ctrl) {
         switch (lo) {
@@ -3966,6 +4202,10 @@ Fullscreen(void)
             return;
         }
         /* Pfeil- und Bild-Tasten je nach Ansicht */
+        /* Im Kalender bewegt der Fokus sich zeilenweise:
+         * rechts/links ein Tuerchen, runter/hoch eine Reihe
+         * zu sechs, Bild auf/ab zehn Ziele. An den Raendern
+         * wird geklemmt statt umgebrochen. */
         if (sView == VIEW_CAL) {
             sword f = (sword) sFocus;
             if (lo == VC_RIGHT) f++;
@@ -3982,6 +4222,10 @@ Fullscreen(void)
             return;
         }
         /* Inhaltsansicht */
+        /* Im Eintrag steuern dieselben Pfeile je nach Art:
+         * Text rollen, Memory-Cursor, Korb oder Kugelwahl.
+         * Wiederholungen sind hier erlaubt, damit Halten
+         * weiter rollt bzw. den Korb weiter bewegt. */
         switch (wEntries[sEntry].kind) {
         case KIND_TEXT:
             if (lo == VC_DOWN) sScroll++;
@@ -4033,6 +4277,10 @@ Fullscreen(void)
             return;
         }
     }
+    /* Buchstaben nur beim ersten Druck, damit Halten nicht
+     * mehrfach oeffnet oder startet: L fuer Lukas,
+     * Leertaste als Aktion, R fuer Neu starten,
+     * 1 bis 4 fuer die Lichter. */
     if (lo >= 'A' && lo <= 'Z') lo += 'a' - 'A';
     if (lo == 'l' && first) {
         OpenEntry(ENTRY_LUKAS);
@@ -4071,6 +4319,9 @@ Fullscreen(void)
  * in der Inhaltsansicht trifft er Knoepfe und Spielteile. */
 @method GCanvasClass, MSG_META_START_SELECT
 {
+    /* Mauskoordinaten in logische Koordinaten der
+     * Zeichenflaeche umrechnen und Fokus holen, damit
+     * danach auch die Tastatur hier ankommt. */
     sword x = (sword) xPosition - pself->VI_bounds.R_left;
     sword y = (sword) yPosition - pself->VI_bounds.R_top;
     sword l, t, r, b;
@@ -4080,6 +4331,9 @@ Fullscreen(void)
     retVal->flags = MRF_PROCESSED;
     @send GView::MSG_META_GRAB_FOCUS_EXCL();
 
+    /* Im Kalender entscheidet CalendarHit mit denselben
+     * Rechtecken wie die Zeichnung; der Tastatur-Fokus
+     * wird auf das angeklickte Tuerchen mitgezogen. */
     if (sView == VIEW_CAL) {
         sword hit = CalendarHit(x, y, W, H);
         if (hit >= 0) {
@@ -4093,6 +4347,8 @@ Fullscreen(void)
     }
 
     /* Inhaltsansicht: Knoepfe zuerst */
+    /* Zurueck- und Aktionsknopf haben Vorrang vor dem
+     * Spielfeld, weil sie ueber ihm liegen. */
     BackRect(&l, &t, &r, &b);
     if (x >= l && x < r && y >= t && y < b) {
         GoBack();
@@ -4105,6 +4361,9 @@ Fullscreen(void)
             return;
         }
     }
+    /* Danach je nach Art: Rollpfeile beim Text, Karte,
+     * Korb (mit Maus-Fang fuer das Ziehen), Licht im
+     * Kreisabstand oder Kugel im Kreisabstand treffen. */
     switch (wEntries[sEntry].kind) {
     case KIND_TEXT:
         /* Scroll-Pfeile rechts */
