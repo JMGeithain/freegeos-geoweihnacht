@@ -1,4 +1,8 @@
-# GeoWeihnacht 1.3
+# GeoWeihnacht 1.3.6
+
+**Version 1.3.6 (29. Dezember 2026):** Ursache des Schraffurbands beim wiederholten Info-Öffnen gefunden und behoben: Der GString des Info-Logos fehlte die Endemarke `GSEndString()` (die Programmsymbole hatten sie schon). Minimal-App unter ISUI 1280×1024: ohne Endemarke 8/8 Varianten mit Artefakten ab dem 2. Öffnen, mit Endemarke zweimal 5× pixelgleich sauber, Logo sichtbar und transparent; PackBits, Moniker in Interface, ohne Maske, color4, kleineres Logo und GIT_NOTIFICATION blieben alle fehlerhaft. Nur diese eine Zeile im Logo plus Versionsnummer geändert, sonst unverändert. Lokal, nichts hochgeladen; Johannes' Retest entscheidet.
+
+**Version 1.3.5 (28. Dezember 2026):** Beim zweiten Öffnen des Info-Fensters lag ein diagonales Schraffurband über Dialog und Kalender (Schraffur der modalen Oberfläche, gleiches Band auch bei EG). Jetzt wird der Zeichen-Zustand (Raster/Muster/Mischart) vor jedem Malen und vor jeder Bitmap-Ausgabe zurückgesetzt, und beim Freilegen (Info öffnen/schließen) wird nur noch die fertige HugeBitmap ausgegeben statt das ganze Bild neu zu malen. ESC-Verhalten aus 1.3.4 und KI-Zeile aus 1.3.3 bleiben, sonst unverändert.
 
 Ein Adventskalender für FreeGEOS (PC/GEOS 2.x und neuer), der jedes
 Jahr wieder verwendet werden kann. GeoWeihnacht liest das Systemdatum,
@@ -119,7 +123,7 @@ kleines Spiel.
 - Das Fenster startet mit 640 × 450 und lässt sich frei bis
   bildschirmfüllend vergrößern (Minimum 520 × 400). Menü „Ansicht“
   wechselt zwischen 16 Farben und Echtfarben. Das Info-Fenster
-  (Menü „File“) schließt auch mit ESC.
+  (Menü „File“) schließt auch mit ESC – nur das Info-Fenster, das Programm läuft weiter.
 
 ## Installation
 
@@ -127,10 +131,22 @@ Nur **eine** der beiden Dateien in den Ordner **WORLD** kopieren und
 im GeoManager **GeoWeihnacht** öffnen:
 
 - [`fertig/gweihn.geo`](https://github.com/JMGeithain/freegeos-geoweihnacht/raw/refs/heads/main/fertig/gweihn.geo)
-  (67.684 Byte) – normale Fassung, Download-Link
+  (67.768 Byte) – normale Fassung, Download-Link
 - [`fertig/gweihnec.geo`](https://github.com/JMGeithain/freegeos-geoweihnacht/raw/refs/heads/main/fertig/gweihnec.geo)
-  (81.152 Byte) – EC-Fassung (mit Fehlerprüfung, zum Testen),
+  (81.252 Byte) – EC-Fassung (mit Fehlerprüfung, zum Testen),
   Download-Link
+
+Dazu die echte GeoWrite-Hilfe
+[`fertig/GWEIHN.000`](https://github.com/JMGeithain/freegeos-geoweihnacht/raw/refs/heads/main/fertig/GWEIHN.000)
+(16.936 Byte, Langname „GeoWeihnacht Hilfe“) in den Ordner
+**USERDATA\HELP** kopieren. Quelle ist
+`hilfe/HILFE-VORSCHLAG.TXT` (Kontext TOC), Vorschau:
+![Hilfe](bilder/hilfe.png)
+
+**F1 und Fragezeichen-Knopf** öffnen dieselbe Hilfe (Kontext TOC)
+über die Oberfläche des Hauptfensters. In 1.3 stürzte F1 noch mit
+KR-09 ab, sobald eine Hilfedatei vorhanden war; 1.3.1 behebt das
+(siehe unten), die Hilfedatei darf also installiert bleiben.
 
 Die Dateinamen sind wegen DOS 8.3 kurz; das Programm heißt
 GeoWeihnacht. Symbol-Kennung (Token) `GWEI`, Hersteller-ID 16506.
@@ -237,6 +253,52 @@ stehen in der GEOS.INI im Abschnitt `[GeoWeihnacht]`.
   Prüfungen dort nicht gab, und läuft auch mit
   AddressSanitizer/UBSan sauber). Bauen:
   `gcc -Wall -Wextra -o harness main.c && ./harness`
+- **Sprechende Variablennamen (1.3.2, 27. Dezember 2026)**:
+  Nur Umbenennung, Verhalten unverändert. Aus kurzen Namen
+  wie `sVol`, `sBufBlock`, `CL_RED`, `W`/`H`, `memCards`
+  und `playIdx` wurden `volumeSetting`, `bufferBitmapBlock`,
+  `COLOR_RED`, `canvasWidth`/`canvasHeight`, `memoryCards`
+  und `playingNoteIndex` (rund 220 Bezeichner in
+  `gweihn.goc`, `wlogic.goh`, `winhalt.goh` samt Generator
+  `tools/gen_inhalt.py` und Host-Test). Ressourcen-, Token-
+  und Nachrichtennamen sowie alle sichtbaren Texte bleiben
+  unverändert (String-Literale mechanisch gegen den
+  1.3.1-Stand verglichen, einzige Änderung die
+  Versionsanzeige); Hilfe `GWEIHN.000` und der F1-Fix aus
+  1.3.1 sind unverändert enthalten. Geprüft: Host-Test
+  6.586 Prüfungen, 0 Fehler (auch mit
+  AddressSanitizer/UBSan); normale und EC-Fassung gebaut
+  (Compiler 0 Warnungen/0 Fehler, gleiche Dateigrößen wie
+  1.3.1); in Basebox (800 × 600) Start und Kalender,
+  Türchen 9 mit Lied Abspielen/Stopp, F1-Hilfe im Kalender
+  und in der Liedansicht (normal und EC), Info „Version
+  1.3.2“ mit ESC geschlossen, sauber beendet. Noch nicht
+  hochgeladen – erst Johannes' Retest.
+- **F1-Hilfe (1.3.1, 25. Dezember 2026)**: Mit installierter
+  Hilfedatei stürzte F1 in 1.3 mit KR-09 ab (auch mit minimaler
+  Test-Hilfe), der Fragezeichen-Knopf oben rechts öffnete dieselbe
+  Hilfe dagegen sauber. Ursache: Der eigene F1-Zweig rief
+  `HelpSendHelpNotification()` mit String-Literalen aus dem
+  beweglichen, verwerfbaren DrawCode-Segment auf. Diese Routine
+  alloziert zuerst ihren Benachrichtigungs-Block – dabei können
+  bewegliche Ressourcen verschoben werden – und kopiert die Texte
+  erst danach über die alten Zeiger, die dann ins Leere zeigen.
+  Beim Metronom liegt derselbe Aufruf im festen Standardsegment
+  und geht, bei GeoDrum im beweglichen Segment und F1 bleibt
+  wirkungslos. GeoWeihnacht löst die Hilfe jetzt gar nicht mehr
+  selbst aus: F1 geht wie eine unbekannte Taste per
+  `MSG_META_FUP_KBD_CHAR` an die Oberfläche weiter, die sie über
+  `ATTR_GEN_HELP_FILE` (Programmobjekt) und
+  `ATTR_GEN_HELP_CONTEXT "TOC"` (Hauptfenster) öffnet – genau der
+  Weg des Fragezeichen-Knopfs, also nur eine einzige
+  Hilfe-Auslösung und kein Doppel-Öffnen. In Basebox mit
+  installierter Hilfe geprüft (800 × 600 und 640 × 480, normale
+  und EC-Fassung, Compiler 0 Warnungen/0 Fehler): F1 öffnet die
+  Hilfe im Kalender und in der Liedansicht, Contents und Scrollen
+  gehen, Schließen lässt das Programm heil weiter bedienen,
+  Fragezeichen-Knopf ebenso, Türchen „1. Feiertag“ mit
+  Abspielen/Stopp und Info „Version 1.3.1“ (ESC schließt) ohne
+  Regression. Screenshots farbkorrigiert in `shots131/`.
 - In FreeGEOS/Basebox wirklich getestet (16. Dezember 2026, Version
   1.3, exakte Auslieferungsdateien in WORLD): „O du fröhliche“ im
   Test-Modus mehrfach vollständig durchgespielt, klein wie auf
@@ -286,7 +348,7 @@ der Lutherbibel 1912 ist gemeinfrei. Lizenz: siehe `LICENSE`
 
 ## English summary
 
-GeoWeihnacht 1.3 is a reusable Advent calendar for FreeGEOS. It reads
+GeoWeihnacht 1.3.2 is a reusable Advent calendar for FreeGEOS. It reads
 the system date, computes the four Sundays of Advent, and unlocks a
 daily surprise from 1 December to 6 January: stories, poems, riddles,
 craft and baking ideas, nine public-domain Christmas songs with drawn
@@ -310,6 +372,12 @@ thread, and note/entry/rectangle bounds are checked before use. It uses the syst
 text (colours unchanged), a real treble clef taken from the
 Notensatz app, and real-time song/game timing with partial
 HugeBitmap redraws. Copy one of `fertig/gweihn.geo`
-or `fertig/gweihnec.geo` into `WORLD` and open GeoWeihnacht in the
-GeoManager. A clearly labelled test switch in the Calendar menu opens
+or `fertig/gweihnec.geo` into `WORLD`, copy the genuine GeoWrite
+help file `fertig/GWEIHN.000` (long name "GeoWeihnacht Hilfe")
+into `USERDATA\HELP`, and open GeoWeihnacht in the GeoManager.
+Version 1.3.1 fixes the F1 crash (KR-09 with a help file
+installed): the program no longer calls
+HelpSendHelpNotification() with string literals from its movable
+DrawCode segment, but passes F1 up to the interface, which opens
+the same help as the question-mark button. A clearly labelled test switch in the Calendar menu opens
 all doors for checking; it is off by default and never saved.

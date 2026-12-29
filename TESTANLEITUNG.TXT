@@ -1,20 +1,58 @@
-GeoWeihnacht 1.3 - Testanleitung fuer Johannes
+GeoWeihnacht 1.3.6 - Testanleitung fuer Johannes
 ==============================================
 
 Bitte auf deinem System pruefen und kurz zurueckmelden, was
 nicht stimmt (am besten mit Screenshot). Vorher Systemdatum
 und Uhrzeit kontrollieren - der Kalender richtet sich danach.
 
+Neu in 1.3.6 ist der Schraffur-Fix: Beim zweiten
+Oeffnen des Info-Fensters lag ein diagonales
+Schraffurband ueber Dialog und Kalender. Bitte
+zuerst genau das pruefen: Info oeffnen, ESC,
+Info erneut oeffnen - kein Schraffurband darf
+liegen bleiben (Punkt 2, letzter Absatz); bei
+einem Fehler stoppen und mit Screenshot melden.
+ESC darf weiterhin nur die Info schliessen.
+
 1. Installation
    - Nur EINE Datei in den Ordner WORLD kopieren:
-     gweihn.geo (67.684 Byte) oder gweihnec.geo (81.152 Byte).
+     gweihn.geo (67.964 Byte) oder gweihnec.geo (81.544 Byte).
    - GeoManager: Symbol (Tannenbaum und Tuerchen mit 24) und
      Name "GeoWeihnacht" in grosser Ansicht und in der
      Listenansicht (kleines Baumsymbol) pruefen.
    - GeoWeihnacht oeffnen. Startet es ohne Fehlermeldung?
      Fenster klein und maximiert (F11) ansehen.
 
-2. Kalender (Stand 16. Dezember 2026)
+2. Hilfe (F1-Fix aus 1.3.1, bitte zuerst pruefen)
+   - Zusaetzlich GWEIHN.000 (16.936 Byte, Langname
+     "GeoWeihnacht Hilfe") in USERDATA\HELP kopieren.
+   - GeoWeihnacht oeffnen, F1 druecken: Die Hilfe muss
+     sich oeffnen (Ueberschrift "GeoWeihnacht Hilfe",
+     Umlaute korrekt), kein Absturz KR-09.
+   - In der Hilfe scrollen (Bild ab), Contents-Knopf,
+     Hilfe schliessen. Danach muss der Kalender normal
+     weiter bedienbar sein (Tuerchen oeffnen, Lied
+     abspielen/stoppen).
+   - Dasselbe mit dem Fragezeichen-Knopf oben rechts
+     im Fenster und noch einmal F1 in einer Liedansicht.
+   - Info (Menue File) muss "Version 1.3.6" zeigen.
+     Darunter muss stehen: "Programmiert mit Hilfe
+     von KI (Muse, ChatGPT und Claude)".
+   - ESC druecken: Nur das Info-Fenster darf sich
+     schliessen, der Kalender muss sichtbar bleiben
+     und bedienbar sein (Tuerchen oeffnen oder Lied
+     abspielen). Schliesst sich das ganze Programm,
+     bitte stoppen und mit Screenshot melden.
+   - Info erneut oeffnen und mit OK (Eingabetaste)
+     schliessen; auch dann muss der Kalender bleiben.
+   - Info ein drittes Mal oeffnen: Kein diagonales
+     Schraffurband ueber Dialog oder Kalender, auch
+     nicht beim zweiten Oeffnen. Danach Tuerchen
+     oeffnen und ein Lied abspielen.
+     Bei einem F1-Fehler bitte Screenshot mit
+     Fehlercode und Angabe, ob F1 oder Fragezeichen.
+
+3. Kalender (Stand 16. Dezember 2026)
    - Kopf: "Mittwoch, 16. Dezember 2026", Adventskalender
      2026/2027, roter Knopf "Weihnachtsgeschichte (Lukas 2)".
    - Tuerchen 1-16 offen, 17-24 mit Schloss und "noch X Tage".
@@ -24,7 +62,7 @@ und Uhrzeit kontrollieren - der Kalender richtet sich danach.
    - Verschlossenes Tuerchen anklicken: Meldung unten
      "noch X Tage Geduld!", Ueberraschung bleibt zu.
 
-3. Weihnachtsgeschichte (Lukas 2)
+4. Weihnachtsgeschichte (Lukas 2)
    - Roten Knopf oben rechts anklicken (oder Taste L).
    - Lukas 2,1-20 mit Versnummern und Quelle "Lutherbibel
      1912" scrollen (Pfeile, Bild auf/ab, Rollbalken) bis
@@ -33,7 +71,7 @@ und Uhrzeit kontrollieren - der Kalender richtet sich danach.
      "Abspielen" druecken. Klingt die Melodie? Leuchtet die
      klingende Note rot? "Stopp" und ESC zurueck pruefen.
 
-4. Inhalte stichprobenartig
+5. Inhalte stichprobenartig
    - Geschichte (z. B. 1.12.), Lied (5.12. Kling, Gloeckchen
      oder 12.12. O Tannenbaum) mit Abspielen.
    - Jedes Spiel einmal: Memory (3.12.), Schneeflocken
@@ -45,7 +83,7 @@ und Uhrzeit kontrollieren - der Kalender richtet sich danach.
      ueber den Test-Schalter), uebrige Kerzen daneben
      unangezuendet. Auch die Kalender-Knoepfe ansehen.
 
-5. Test-Schalter
+6. Test-Schalter
    - Menue "Kalender" -> "Test: alle Tuerchen oeffnen".
      Statuszeile zeigt "TEST: alle Tuerchen offen".
    - Heiligabend (Lukas 2 als Hauptinhalt), 25./26.12.,
@@ -55,7 +93,7 @@ und Uhrzeit kontrollieren - der Kalender richtet sich danach.
      wieder aus sein, geoeffnete Tuerchen bleiben markiert,
      aber nur die normal geoeffneten.
 
-6. Neu in 1.3 bitte zuerst pruefen (Absturz KR-09)
+7. Neu in 1.3 bitte pruefen (Absturz KR-09)
    - Test-Schalter an, 1. Feiertag oeffnen, "O du
      froehliche" im kleinen Fenster ganz durchspielen
      lassen (ca. 36 Sekunden), danach maximiert (F11)
@@ -72,7 +110,7 @@ und Uhrzeit kontrollieren - der Kalender richtet sich danach.
      ob vorher viele Lieder liefen, ob du gerade
      geklickt hast und welche Fassung (normal/EC).
 
-7. Aus 1.2 bitte weiter pruefen (mit den Ohren!)
+8. Aus 1.2 bitte weiter pruefen (mit den Ohren!)
    - Alle neun Lieder einmal ganz anhoeren. Besonders:
      "Stille Nacht" (Schluss "schlaf in himmlischer
      Ruh"), "Kling, Gloeckchen" (Anfang mit

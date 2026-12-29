@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   GeoWeihnacht 1.3 fuer FreeGEOS
+#  PROJEKT:   GeoWeihnacht 1.3.4 fuer FreeGEOS
 #  DATEI:     gweihn.gp  -  Geode-Parameter fuer den GLUE-Linker
 #
 #  Der Programmname ist "GeoWeihnacht" (ohne Leerzeichen, mit

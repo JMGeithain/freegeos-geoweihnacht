@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   GeoWeihnacht 1.3 fuer FreeGEOS
+ *  PROJEKT:   GeoWeihnacht 1.3.4 fuer FreeGEOS
  *  DATEI:     wlogic.goh - reine Logik ohne GEOS-Aufrufe
  *
  *  Hier steht alles, was sich ohne Bildschirm pruefen laesst:
@@ -22,14 +22,8 @@
  *
  ***********************************************************************/
 
-/* Eintragsnummern: 0..36 sind die Kalendertage vom 1.12. bis
- * 6.1. in Reihenfolge, 37..40 die Adventssonntage mit
- * eigenem Inhalt, 41 Lukas und 42 Stille Nacht ausserhalb
- * des Kalenders. NCALENTRY zaehlt nur die Kalender-Eintraege
- * fuer die Offen-Maske; Advent kann auf einen Dezembertag
- * fallen und ist trotzdem ein eigener Eintrag. */
-#define NENTRY      43
-#define NCALENTRY   41
+#define ENTRY_COUNT      43
+#define CALENDAR_ENTRY_COUNT   41
 #define ENTRY_LUKAS 41
 #define ENTRY_STILLE 42
 #define ENTRY_ADVENT1 37
@@ -53,7 +47,7 @@
 
 /* Schaltjahr nach gregorianischer Regel. */
 static Boolean
-IsLeap(word y)
+IsLeapYear(word y)
 {
     return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
 }
@@ -62,10 +56,10 @@ IsLeap(word y)
 static word
 DaysInMonth(word y, word m)
 {
-    static const byte dm[12] = { 31,28,31,30,31,30,31,31,30,31,30,31 };
+    static const byte daysPerMonth[12] = { 31,28,31,30,31,30,31,31,30,31,30,31 };
     if (m < 1 || m > 12) return 30;
-    if (m == 2 && IsLeap(y)) return 29;
-    return dm[m - 1];
+    if (m == 2 && IsLeapYear(y)) return 29;
+    return daysPerMonth[m - 1];
 }
 
 /* Tagesnummer eines Datums: Tage seit dem 1.1. des Jahres 1
@@ -79,10 +73,10 @@ DayNumber(word y, word m, word d)
     static const word before[12] =
         { 0,31,59,90,120,151,181,212,243,273,304,334 };
     sdword n;
-    word yy = (word) (y - 1);
-    n = (sdword) yy * 365 + yy / 4 - yy / 100 + yy / 400;
+    word previousYear = (word) (y - 1);
+    n = (sdword) previousYear * 365 + previousYear / 4 - previousYear / 100 + previousYear / 400;
     n += before[m - 1];
-    if (m > 2 && IsLeap(y)) n += 1;
+    if (m > 2 && IsLeapYear(y)) n += 1;
     n += d - 1;
     return n;
 }
@@ -100,7 +94,7 @@ Weekday(word y, word m, word d)
  * das reicht fuer die kleinen Abstaende im Advent voellig. */
 static void
 AddDays(word y, word m, word d, sword delta,
-        word *oy, word *om, word *od)
+        word *resultYear, word *resultMonth, word *resultDay)
 {
     while (delta > 0) {
         d++; delta--;
@@ -117,7 +111,7 @@ AddDays(word y, word m, word d, sword delta,
             d = DaysInMonth(y, m);
         }
     }
-    *oy = y; *om = m; *od = d;
+    *resultYear = y; *resultMonth = m; *resultDay = d;
 }
 
 /* Datum des n-ten Adventssonntags (n = 1..4) im Jahr y.
@@ -126,38 +120,34 @@ AddDays(word y, word m, word d, sword delta,
  * 4. Advent. Von dort geht es wochenweise zurueck, der
  * 1. Advent kann dadurch schon Ende November liegen. */
 static void
-AdventDate(word y, word n, word *om, word *od)
+AdventDate(word y, word n, word *resultMonth, word *resultDay)
 {
-    /* Vom 24.12. rueckwaerts: wd ist sein Wochentag, also
-     * liegt der 4. Advent wd Tage davor - faellt der 24.12.
-     * auf Sonntag, ist wd 0 und er selbst der 4. Advent.
-     * Fruehere Advente liegen je eine Woche weiter zurueck. */
-    word wd = Weekday(y, 12, 24);       /* 0 = Sonntag */
-    word oy;
+    word weekdayOfChristmas = Weekday(y, 12, 24);       /* 0 = Sonntag */
+    word resultYear;
     /* Abstand des 4. Advents zum 24.12.: 0, wenn der 24. ein
      * Sonntag ist, sonst so viele Tage zurueck bis Sonntag. */
-    sword back = (sword) wd;
+    sword back = (sword) weekdayOfChristmas;
     AddDays(y, 12, 24, (sword) (-back - (4 - (sword) n) * 7),
-            &oy, om, od);
+            &resultYear, resultMonth, resultDay);
 }
 
 /* Kalenderdatum eines Eintrags in der Saison seasonYear
  * (die Saison beginnt im Dezember von seasonYear und endet
  * am 6. Januar von seasonYear+1). */
 static void
-EntryDate(word seasonYear, word entry, word *oy, word *om, word *od)
+EntryDate(word seasonYear, word entry, word *resultYear, word *resultMonth, word *resultDay)
 {
     if (entry >= ENTRY_LUKAS) {         /* Lukas/Stille: 24.12. */
-        *oy = seasonYear; *om = 12; *od = 24;
+        *resultYear = seasonYear; *resultMonth = 12; *resultDay = 24;
     } else if (entry <= 30) {           /* 1..31. Dezember */
-        *oy = seasonYear; *om = 12; *od = (word) (entry + 1);
+        *resultYear = seasonYear; *resultMonth = 12; *resultDay = (word) (entry + 1);
     } else if (entry <= 36) {           /* 1..6. Januar */
-        *oy = (word) (seasonYear + 1); *om = 1;
-        *od = (word) (entry - 30);
+        *resultYear = (word) (seasonYear + 1); *resultMonth = 1;
+        *resultDay = (word) (entry - 30);
     } else {                            /* Adventssonntage */
-        *oy = seasonYear;
+        *resultYear = seasonYear;
         AdventDate(seasonYear, (word) (entry - ENTRY_ADVENT1 + 1),
-                   om, od);
+                   resultMonth, resultDay);
         /* 1. Advent Ende November: Jahr bleibt seasonYear */
     }
 }
@@ -176,10 +166,6 @@ static word
 SeasonPhase(word y, word m, word d, word *seasonYear)
 {
     word am, ad;
-    /* Reihenfolge der Pruefung ist wichtig: Erst die
-     * laufende Saison ab 1. Advent, dann der Januar-Rest
-     * der Vorsaison, dann Rueckblick bis August, sonst
-     * Vorfreude. seasonYear ist immer das Dezemberjahr. */
     sdword today = DayNumber(y, m, d);
     AdventDate(y, 1, &am, &ad);
     if (today >= DayNumber(y, am, ad)) {
@@ -208,18 +194,15 @@ static Boolean
 EntryUnlocked(word seasonYear, word phase, word entry,
               word ty, word tm, word td, Boolean testAll)
 {
-    word ey, em, ed;
+    word entryYear, entryMonth, entryDay;
     /* Die Weihnachtsgeschichte ist immer zu lesen, auch
      * ausserhalb der Saison und vor dem Heiligabend. */
-    /* Sonderfaelle zuerst: Sondereintraege und Test-Schalter
-     * oeffnen alles, Rueckblick auch, Vorfreude nichts.
-     * Erst in der Saison entscheidet der Datumsvergleich. */
     if (entry >= ENTRY_LUKAS) return TRUE;
     if (testAll) return TRUE;
     if (phase == PHASE_REVIEW) return TRUE;
     if (phase == PHASE_WAIT) return FALSE;
-    EntryDate(seasonYear, entry, &ey, &em, &ed);
-    return DayNumber(ey, em, ed) <= DayNumber(ty, tm, td);
+    EntryDate(seasonYear, entry, &entryYear, &entryMonth, &entryDay);
+    return DayNumber(entryYear, entryMonth, entryDay) <= DayNumber(ty, tm, td);
 }
 
 /* Wie viele Tage muss man noch warten, bis der Eintrag sich
@@ -229,12 +212,12 @@ static word
 EntryWaitDays(word seasonYear, word phase, word entry,
               word ty, word tm, word td)
 {
-    word ey, em, ed;
+    word entryYear, entryMonth, entryDay;
     sdword diff;
     if (entry >= ENTRY_LUKAS) return 0;
     if (phase == PHASE_REVIEW) return 0;
-    EntryDate(seasonYear, entry, &ey, &em, &ed);
-    diff = DayNumber(ey, em, ed) - DayNumber(ty, tm, td);
+    EntryDate(seasonYear, entry, &entryYear, &entryMonth, &entryDay);
+    diff = DayNumber(entryYear, entryMonth, entryDay) - DayNumber(ty, tm, td);
     return (diff > 0) ? (word) diff : 0;
 }
 
@@ -263,7 +246,7 @@ DaysToAdvent(word y, word m, word d)
 
 /* Wert v auf lo..hi begrenzen. */
 static sword
-ClampS(sword v, sword lo, sword hi)
+ClampSword(sword v, sword lo, sword hi)
 {
     if (v < lo) return lo;
     if (v > hi) return hi;
@@ -272,34 +255,29 @@ ClampS(sword v, sword lo, sword hi)
 
 /* Leistenhoehen proportional zur Fensterhoehe, mit Grenzen,
  * damit klein lesbar bleibt und gross nicht riesig wird. */
-/* Hoehenbaender der Kalenderansicht von oben nach unten:
- * Kopf, Tuerchenfeld, Zusatz-Reihe, Sonderknoepfe, Hinweis.
- * Die Prozentwerte mit Mindest- und Hoechstmassen sind
- * Erfahrungswerte, damit klein lesbar bleibt und gross
- * nicht riesig wird; eine Herleitung steht nicht im Code. */
-static sword HeadH(sword H)    { return ClampS(H * 14 / 100, 46, 86); }
-static sword HintH(sword H)    { return ClampS(H / 22, 16, 24); }
-static sword SpecialH(sword H) { return ClampS(H * 30 / 100, 104, 168); }
-static sword ExtraH(sword H)   { return ClampS(H * 10 / 100, 36, 60); }
+static sword CalendarHeadHeight(sword canvasHeight)    { return ClampSword(canvasHeight * 14 / 100, 46, 86); }
+static sword HintBarHeight(sword canvasHeight)    { return ClampSword(canvasHeight / 22, 16, 24); }
+static sword SpecialButtonsHeight(sword canvasHeight) { return ClampSword(canvasHeight * 30 / 100, 104, 168); }
+static sword ExtraDoorsHeight(sword canvasHeight)   { return ClampSword(canvasHeight * 10 / 100, 36, 60); }
 
 /* Oberkanten der Bereiche: Kopf, Tuerchenfeld, Zusatz-
  * Tuerchen (27.-30.12. und 2.-5.1.), Sonderknoepfe, Hinweis. */
-static sword DoorsTop(sword H)   { return HeadH(H); }
-static sword ExtraTop(sword H)
+static sword DoorsTop(sword canvasHeight)   { return CalendarHeadHeight(canvasHeight); }
+static sword ExtraTop(sword canvasHeight)
 {
-    return H - HintH(H) - SpecialH(H) - ExtraH(H);
+    return canvasHeight - HintBarHeight(canvasHeight) - SpecialButtonsHeight(canvasHeight) - ExtraDoorsHeight(canvasHeight);
 }
-static sword SpecialTop(sword H) { return H - HintH(H) - SpecialH(H); }
+static sword SpecialTop(sword canvasHeight) { return canvasHeight - HintBarHeight(canvasHeight) - SpecialButtonsHeight(canvasHeight); }
 
 /* Rechteck des Adventstuerchens i (0..23): sechs Spalten,
  * vier Reihen. */
 static void
-DoorRect(word i, sword W, sword H,
+DoorRect(word i, sword canvasWidth, sword canvasHeight,
          sword *l, sword *t, sword *r, sword *b)
 {
-    sword top = DoorsTop(H), ah = ExtraTop(H) - top;
-    sword gap = ClampS(W / 80, 4, 10);
-    sword dw = (W - gap * 7) / 6;
+    sword top = DoorsTop(canvasHeight), ah = ExtraTop(canvasHeight) - top;
+    sword gap = ClampSword(canvasWidth / 80, 4, 10);
+    sword dw = (canvasWidth - gap * 7) / 6;
     sword dh = (ah - gap * 5) / 4;
     sword col = (sword) (i % 6), row = (sword) (i / 6);
     *l = gap + col * (dw + gap);
@@ -310,75 +288,71 @@ DoorRect(word i, sword W, sword H,
 
 /* Die acht Zusatz-Tuerchen zwischen den Jahren und im Januar,
  * als Eintragsnummern von links nach rechts. */
-static const byte extraEntry[8] = { 26, 27, 28, 29, 32, 33, 34, 35 };
+static const byte extraDoorEntries[8] = { 26, 27, 28, 29, 32, 33, 34, 35 };
 
 /* Rechteck des Zusatz-Tuerchens i (0..7) in einer Reihe.
  * Links bleibt Platz fuer die Reihen-Beschriftung. */
 static void
-ExtraRect(word i, sword W, sword H,
+ExtraRect(word i, sword canvasWidth, sword canvasHeight,
           sword *l, sword *t, sword *r, sword *b)
 {
-    sword labelW = ClampS(W / 7, 64, 110);
-    sword gap = ClampS(W / 90, 3, 8);
-    sword dw = (W - labelW - gap * 9) / 8;
-    sword top = ExtraTop(H);
+    sword labelW = ClampSword(canvasWidth / 7, 64, 110);
+    sword gap = ClampSword(canvasWidth / 90, 3, 8);
+    sword dw = (canvasWidth - labelW - gap * 9) / 8;
+    sword top = ExtraTop(canvasHeight);
     *l = labelW + gap + (sword) i * (dw + gap);
     *t = top + gap;
     *r = *l + dw;
-    *b = top + ExtraH(H) - gap;
+    *b = top + ExtraDoorsHeight(canvasHeight) - gap;
 }
 
 /* Die zehn Sonderknoepfe: vier Adventssonntage, Heiligabend,
  * beide Feiertage, Silvester, Neujahr, Heilige Drei Koenige. */
-static const byte specialEntry[10] =
+static const byte specialButtonEntries[10] =
     { 37, 38, 39, 40, 23, 24, 25, 30, 31, 36 };
 
 /* Rechteck des Sonderknopfs i (0..9): zwei Reihen zu fuenf. */
 static void
-SpecialRect(word i, sword W, sword H,
+SpecialRect(word i, sword canvasWidth, sword canvasHeight,
             sword *l, sword *t, sword *r, sword *b)
 {
-    sword gap = ClampS(W / 80, 4, 10);
-    sword dw = (W - gap * 6) / 5;
-    sword dh = (SpecialH(H) - gap * 3) / 2;
+    sword gap = ClampSword(canvasWidth / 80, 4, 10);
+    sword dw = (canvasWidth - gap * 6) / 5;
+    sword dh = (SpecialButtonsHeight(canvasHeight) - gap * 3) / 2;
     sword col = (sword) (i % 5), row = (sword) (i / 5);
     *l = gap + col * (dw + gap);
-    *t = SpecialTop(H) + gap + row * (dh + gap);
+    *t = SpecialTop(canvasHeight) + gap + row * (dh + gap);
     *r = *l + dw;
     *b = *t + dh;
 }
 
 /* Vorab-Deklaration: das Rechteck des Lukas-Knopfs steht
  * weiter unten, wird aber schon hier gebraucht. */
-static void LukasRect(sword W, sword H, sword *l, sword *t,
+static void LukasRect(sword canvasWidth, sword canvasHeight, sword *l, sword *t,
                       sword *r, sword *b);
 
 /* Eintrag unter dem Punkt (x,y) in der Kalenderansicht oder
  * -1. Reihenfolge: Lukas-Knopf, Tuerchen, Zusatz, Sonder. */
 static sword
-CalendarHit(sword x, sword y, sword W, sword H)
+CalendarHit(sword x, sword y, sword canvasWidth, sword canvasHeight)
 {
     word i;
     sword l, t, r, b;
-    /* Trefferreihenfolge wie Zeichenreihenfolge von oben:
-     * Lukas-Knopf zuerst, dann Tuerchen, Zusatz und Sonder.
-     * Dieselben Rechteck-Funktionen wie beim Zeichnen,
-     * damit Treffer und Bild nie auseinanderlaufen. */
-    LukasRect(W, H, &l, &t, &r, &b);
+    LukasRect(canvasWidth, canvasHeight, &l, &t, &r, &b);
     if (x >= l && x < r && y >= t && y < b) return ENTRY_LUKAS;
     for (i = 0; i < 24; i++) {
-        DoorRect(i, W, H, &l, &t, &r, &b);
+        DoorRect(i, canvasWidth, canvasHeight, &l, &t, &r, &b);
         if (x >= l && x < r && y >= t && y < b) return (sword) i;
     }
     for (i = 0; i < 8; i++) {
-        ExtraRect(i, W, H, &l, &t, &r, &b);
+        ExtraRect(i, canvasWidth, canvasHeight, &l, &t, &r, &b);
         if (x >= l && x < r && y >= t && y < b)
-            return (sword) extraEntry[i];
+            return (sword) extraDoorEntries[i];
     }
     for (i = 0; i < 10; i++) {
-        SpecialRect(i, W, H, &l, &t, &r, &b);
+        SpecialRect(i, canvasWidth, canvasHeight, &l, &t, &r, &b);
         if (x >= l && x < r && y >= t && y < b)
-            return (sword) specialEntry[i];
+            return (sword) specialButtonEntries[i];
     }
     return -1;
 }
@@ -386,13 +360,13 @@ CalendarHit(sword x, sword y, sword W, sword H)
 /* Reihenfolge fuer die Tastatur-Fokussierung: erst die 24
  * Tuerchen, dann Zusatz, dann Sonderknoepfe und zuletzt der
  * Knopf zur Weihnachtsgeschichte im Kopf (43 Ziele). */
-#define NFOCUS 43
+#define FOCUS_COUNT 43
 static word
 FocusEntry(word focus)
 {
     if (focus < 24) return focus;
-    if (focus < 32) return extraEntry[focus - 24];
-    if (focus < 42) return specialEntry[focus - 32];
+    if (focus < 32) return extraDoorEntries[focus - 24];
+    if (focus < 42) return specialButtonEntries[focus - 32];
     return ENTRY_LUKAS;
 }
 
@@ -401,13 +375,13 @@ FocusEntry(word focus)
  * immer offen, damit die Geschichte nicht nur an einem
  * Tuerchen haengt. */
 static void
-LukasRect(sword W, sword H, sword *l, sword *t, sword *r, sword *b)
+LukasRect(sword canvasWidth, sword canvasHeight, sword *l, sword *t, sword *r, sword *b)
 {
-    sword bw = ClampS(W / 3, 150, 280);
-    *r = W - 8;
+    sword bw = ClampSword(canvasWidth / 3, 150, 280);
+    *r = canvasWidth - 8;
     *l = *r - bw;
     *t = 6;
-    *b = HeadH(H) - 6;
+    *b = CalendarHeadHeight(canvasHeight) - 6;
 }
 
 /***********************************************************************
@@ -417,23 +391,18 @@ LukasRect(sword W, sword H, sword *l, sword *t, sword *r, sword *b)
 /* Einfacher Zufallsgenerator (linearer Kongruenzgenerator).
  * Fuer Spiele voellig ausreichend; der Startwert kommt aus
  * der Systemuhr, damit jedes Spiel anders mischt. */
-static dword rngState = 12345;
+static dword randomState = 12345;
 static void
-RngSeed(dword s)
+RandomSeed(dword s)
 {
-    rngState = s ? s : 12345;
+    randomState = s ? s : 12345;
 }
 static word
-RngNext(word limit)             /* 0 .. limit-1 */
+RandomNext(word limit)             /* 0 .. limit-1 */
 {
-    /* Linearer Kongruenzgenerator; benutzt werden die hohen
-     * Bits, weil die niedrigen bei solchen Generatoren
-     * regelmaessige Muster zeigen. Die Konstanten sind die
-     * ueblichen Werte dieser Bauart; eine Quelle steht
-     * nicht im Code. Nur fuer Spiele, nicht fuer Sicherheit. */
-    rngState = rngState * 1103515245UL + 12345UL;
+    randomState = randomState * 1103515245UL + 12345UL;
     if (!limit) return 0;
-    return (word) ((rngState >> 16) % limit);
+    return (word) ((randomState >> 16) % limit);
 }
 
 /***********************************************************************
@@ -441,21 +410,18 @@ RngNext(word limit)             /* 0 .. limit-1 */
  ***********************************************************************/
 
 /* --- Memory: Paare finden --- */
-#define MEM_MAX 16              /* hoechstens 16 Karten (4x4) */
+#define MEMORY_MAX_CARDS 16              /* hoechstens 16 Karten (4x4) */
 
 /* Karten mischen: pairs Paare (Symbole 0..pairs-1, jedes
  * zweimal) zufaellig auf die Plaetze verteilen. */
 static void
 MemoryShuffle(byte *cards, word pairs)
 {
-    /* Jedes Symbol zweimal hinlegen, dann Fisher-Yates:
-     * von hinten jede Karte mit einer zufaelligen frueheren
-     * tauschen. So ist jede Reihenfolge gleich wahrscheinlich. */
     word i, n = (word) (pairs * 2);
-    if (n > MEM_MAX) n = MEM_MAX;
+    if (n > MEMORY_MAX_CARDS) n = MEMORY_MAX_CARDS;
     for (i = 0; i < n; i++) cards[i] = (byte) (i / 2);
     for (i = n; i > 1; i--) {
-        word j = RngNext(i);
+        word j = RandomNext(i);
         byte tmp = cards[i - 1];
         cards[i - 1] = cards[j];
         cards[j] = tmp;
@@ -463,15 +429,15 @@ MemoryShuffle(byte *cards, word pairs)
 }
 
 /* --- Lichter merken (Simon-Prinzip) --- */
-#define LIGHTS_MAX 24
+#define LIGHTS_MAX_SEQUENCE 24
 
 /* Neue Folge der Laenge len aus vier Lichtern (0..3) wuerfeln. */
 static void
-LightsSequence(byte *seq, word len)
+LightsSequence(byte *lightSequence, word len)
 {
     word i;
-    if (len > LIGHTS_MAX) len = LIGHTS_MAX;
-    for (i = 0; i < len; i++) seq[i] = (byte) RngNext(4);
+    if (len > LIGHTS_MAX_SEQUENCE) len = LIGHTS_MAX_SEQUENCE;
+    for (i = 0; i < len; i++) lightSequence[i] = (byte) RandomNext(4);
 }
 
 /* Zustaende des Lichter-Spiels (Version 1.2).
@@ -505,14 +471,14 @@ LightsSequence(byte *seq, word len)
 #define LIGHTS_HOLD 6   /* gedruecktes Licht kurz zeigen */
 
 typedef struct {
-    byte  seq[LIGHTS_MAX];  /* die zu merkende Folge (0..3) */
-    word  len;              /* Laenge der aktuellen Runde */
-    word  show;             /* naechstes vorzuzeigendes Licht */
-    word  input;            /* naechstes erwartetes Licht */
-    sword flash;            /* gerade helles Licht, -1 = keins */
-    byte  state;            /* LIGHT_... */
-    word  timer;            /* Schritte bis zum naechsten Wechsel */
-    byte  won;              /* letzte Runde geschafft (fuer Text) */
+    byte  sequence[LIGHTS_MAX_SEQUENCE];  /* die zu merkende Folge (0..3) */
+    word  roundLength;              /* Laenge der aktuellen Runde */
+    word  nextShownIndex;             /* naechstes vorzuzeigendes Licht */
+    word  nextInputIndex;            /* naechstes erwartetes Licht */
+    sword litLight;            /* gerade helles Licht, -1 = keins */
+    byte  gameState;            /* LIGHT_... */
+    word  stepsUntilChange;            /* Schritte bis zum naechsten Wechsel */
+    byte  roundWon;              /* letzte Runde geschafft (fuer Text) */
 } LightsGame;
 
 /* Spiel frisch einrichten: Folge wuerfeln, aber NICHT
@@ -522,15 +488,15 @@ static void
 LightsReset(LightsGame *g, word len)
 {
     if (len < 2) len = 2;
-    if (len > LIGHTS_MAX) len = LIGHTS_MAX;
-    LightsSequence(g->seq, LIGHTS_MAX);
-    g->len = len;
-    g->show = 0;
-    g->input = 0;
-    g->flash = -1;
-    g->state = LIGHT_WAIT;
-    g->timer = 0;
-    g->won = FALSE;
+    if (len > LIGHTS_MAX_SEQUENCE) len = LIGHTS_MAX_SEQUENCE;
+    LightsSequence(g->sequence, LIGHTS_MAX_SEQUENCE);
+    g->roundLength = len;
+    g->nextShownIndex = 0;
+    g->nextInputIndex = 0;
+    g->litLight = -1;
+    g->gameState = LIGHT_WAIT;
+    g->stepsUntilChange = 0;
+    g->roundWon = FALSE;
 }
 
 /* Start gedrueckt: beschriftete Pause, dann Vorfuehrung.
@@ -539,13 +505,13 @@ LightsReset(LightsGame *g, word len)
 static Boolean
 LightsBegin(LightsGame *g)
 {
-    if (g->state != LIGHT_WAIT) return FALSE;
-    g->state = LIGHT_SHOW;
-    g->show = 0;
-    g->input = 0;
-    g->flash = -1;
-    g->timer = LIGHTS_LEAD;
-    g->won = FALSE;
+    if (g->gameState != LIGHT_WAIT) return FALSE;
+    g->gameState = LIGHT_SHOW;
+    g->nextShownIndex = 0;
+    g->nextInputIndex = 0;
+    g->litLight = -1;
+    g->stepsUntilChange = LIGHTS_LEAD;
+    g->roundWon = FALSE;
     return TRUE;
 }
 
@@ -558,46 +524,40 @@ static void
 LightsStep(LightsGame *g, sword *beep)
 {
     *beep = -1;
-    /* Zeigen: Timer zaehlt runter, gegen Ende geht das Licht
-     * aus, dann kommt das naechste mit Ton. Nach dem letzten
-     * wechselt der Zustand auf Eingabe, ohne Ton. */
-    if (g->state == LIGHT_SHOW) {
-        if (g->timer > 0) {
-            g->timer--;
+    if (g->gameState == LIGHT_SHOW) {
+        if (g->stepsUntilChange > 0) {
+            g->stepsUntilChange--;
             /* Leuchtzeit um: Licht aus, kurze Pause, damit
              * auch zweimal dasselbe Licht als zwei Blinkzeichen
              * zu erkennen ist. */
-            if (g->flash >= 0 && g->timer == LIGHTS_OFF)
-                g->flash = -1;
-        } else if (g->show < g->len) {
-            g->flash = g->seq[g->show];
-            *beep = g->flash;
-            g->show++;
-            g->timer = LIGHTS_ON + LIGHTS_OFF;
+            if (g->litLight >= 0 && g->stepsUntilChange == LIGHTS_OFF)
+                g->litLight = -1;
+        } else if (g->nextShownIndex < g->roundLength) {
+            g->litLight = g->sequence[g->nextShownIndex];
+            *beep = g->litLight;
+            g->nextShownIndex++;
+            g->stepsUntilChange = LIGHTS_ON + LIGHTS_OFF;
         } else {
             /* Vorfuehrung zu Ende: jetzt ist der Spieler dran */
-            g->flash = -1;
-            g->state = LIGHT_INPUT;
-            g->input = 0;
-            g->timer = 0;
+            g->litLight = -1;
+            g->gameState = LIGHT_INPUT;
+            g->nextInputIndex = 0;
+            g->stepsUntilChange = 0;
         }
-    /* Beim Nachklicken und nach dem Fehler leuchtet das
-     * gewaehlte Licht nur kurz nach; die Folge wird nicht
-     * noch einmal gezeigt. */
-    } else if (g->state == LIGHT_INPUT || g->state == LIGHT_OVER) {
+    } else if (g->gameState == LIGHT_INPUT || g->gameState == LIGHT_OVER) {
         /* Nur das gedrueckte Licht nach kurzer Zeit loeschen */
-        if (g->flash >= 0) {
-            if (g->timer > 0) g->timer--;
-            if (g->timer == 0) g->flash = -1;
+        if (g->litLight >= 0) {
+            if (g->stepsUntilChange > 0) g->stepsUntilChange--;
+            if (g->stepsUntilChange == 0) g->litLight = -1;
         }
     }
     /* LIGHT_WAIT: Kein neues Licht geht an. Nur das letzte
      * gedrueckte Licht einer geschafften Runde darf noch
      * seine kurze Leuchtzeit zu Ende bringen und geht dann
      * aus - danach bleibt alles dunkel bis zum Start. */
-    else if (g->state == LIGHT_WAIT && g->flash >= 0) {
-        if (g->timer > 0) g->timer--;
-        if (g->timer == 0) g->flash = -1;
+    else if (g->gameState == LIGHT_WAIT && g->litLight >= 0) {
+        if (g->stepsUntilChange > 0) g->stepsUntilChange--;
+        if (g->stepsUntilChange == 0) g->litLight = -1;
     }
 }
 
@@ -608,27 +568,23 @@ LightsStep(LightsGame *g, sword *beep)
 static word
 LightsPickGame(LightsGame *g, word i)
 {
-    /* Nur in der Eingabephase zaehlt ein Klick. Falsch
-     * beendet das Spiel sofort, richtig rueckt weiter;
-     * am Rundenende waechst die Folge um eins und das
-     * Spiel wartet wieder auf Start. */
-    if (g->state != LIGHT_INPUT || i > 3) return 0;
-    g->flash = (sword) i;
-    g->timer = LIGHTS_HOLD;
-    if (g->seq[g->input] != i) {
-        g->state = LIGHT_OVER;
+    if (g->gameState != LIGHT_INPUT || i > 3) return 0;
+    g->litLight = (sword) i;
+    g->stepsUntilChange = LIGHTS_HOLD;
+    if (g->sequence[g->nextInputIndex] != i) {
+        g->gameState = LIGHT_OVER;
         return 3;
     }
-    g->input++;
-    if (g->input < g->len) return 1;
+    g->nextInputIndex++;
+    if (g->nextInputIndex < g->roundLength) return 1;
     /* Runde geschafft: ein Licht laenger, aber erst nach
      * ausdruecklichem Start geht es weiter (Version 1.2) -
      * keine Kugel hopst mehr von selbst an. */
-    if (g->len < LIGHTS_MAX) g->len++;
-    g->show = 0;
-    g->input = 0;
-    g->state = LIGHT_WAIT;
-    g->won = TRUE;
+    if (g->roundLength < LIGHTS_MAX_SEQUENCE) g->roundLength++;
+    g->nextShownIndex = 0;
+    g->nextInputIndex = 0;
+    g->gameState = LIGHT_WAIT;
+    g->roundWon = TRUE;
     /* flash/timer bleiben: das letzte gedrueckte Licht darf
      * noch kurz leuchten und geht dann in LightsStep aus;
      * ein neues Licht geht dabei nicht an. */
@@ -646,25 +602,25 @@ GuessCheck(word guess, word secret)
 }
 
 /* --- Fangen: fallende Sterne --- */
-#define CATCH_MAX 8
+#define CATCH_MAX_FALLERS 8
 
 typedef struct {
-    sword x;                    /* Mitte, Promille der Breite */
-    sword y;                    /* Hoehe, Promille der Spielflaeche */
-    sword speed;                /* Promille je Schritt */
+    sword centerPermille;                    /* Mitte, Promille der Breite */
+    sword heightPermille;                    /* Hoehe, Promille der Spielflaeche */
+    sword fallSpeed;                /* Promille je Schritt */
     byte  kind;                 /* 0 Stern, 1 Flocke, 2 Rakete */
-    byte  on;                   /* faellt gerade */
+    byte  isFalling;                   /* faellt gerade */
 } Faller;
 
 /* Einen Faller oben neu starten (zufaellige Spalte und Art). */
 static void
 FallerSpawn(Faller *f, word speedBase)
 {
-    f->x = (sword) (60 + RngNext(880));
-    f->y = -30;
-    f->speed = (sword) (speedBase + RngNext(14));
-    f->kind = (byte) RngNext(3);
-    f->on = 1;
+    f->centerPermille = (sword) (60 + RandomNext(880));
+    f->heightPermille = -30;
+    f->fallSpeed = (sword) (speedBase + RandomNext(14));
+    f->kind = (byte) RandomNext(3);
+    f->isFalling = 1;
 }
 
 /***********************************************************************
@@ -698,10 +654,6 @@ static word
 SnapFontSize(word role, word want)
 {
     /* Vorhandene Groessen je Rolle, aufsteigend. */
-    /* Vorhandene Bitmap-Groessen je Schriftrolle. Gewaehlt
-     * wird die naechste Groesse, bei Gleichstand die
-     * groessere, damit Text eher lesbar als klein wird.
-     * role wird mit & 3 in den Bereich gezwungen. */
     static const byte sizes[4][6] = {
         { 9, 10, 12, 14, 18, 18 },      /* Berkeley */
         { 9, 10, 12, 14, 18, 18 },      /* Esquire */
@@ -759,39 +711,34 @@ SmallerFontSize(word role, word size)
  * Zeichnen darf dann dauern - die Zeit laeuft trotzdem
  * richtig weiter, und der naechste Schritt holt auf. */
 
-/* Wie viele Spielschritte (30 je Sekunde) sind in dtTicks
- * verstrichener Zeit faellig? *rem merkt sich den Rest unter
+/* Wie viele Spielschritte (30 je Sekunde) sind in elapsedTicks
+ * verstrichener Zeit faellig? *remainderTicks merkt sich den Rest unter
  * einem Schritt, damit nichts verloren geht. Hoechstens
  * maxSteps werden nachgeholt (nach einer langen Pause soll
  * das Spiel nicht springen); der Rest verfaellt dann. */
 static word
-AnimSteps(dword *rem, dword dtTicks, word maxSteps)
+AnimationSteps(dword *remainderTicks, dword elapsedTicks, word maxSteps)
 {
-    /* Umrechnung Ticks (60 je Sekunde) auf Schritte (30 je
-     * Sekunde) mit Rest: total ist in Dreissigstel-Ticks
-     * gerechnet, damit kein Bruch verloren geht. Ueber der
-     * Obergrenze wird der Rest verworfen, sonst holte das
-     * Spiel eine lange Pause als Sprung nach. */
-    dword total = *rem + dtTicks * 30UL;
+    dword total = *remainderTicks + elapsedTicks * 30UL;
     word steps = (word) (total / 60UL);
-    *rem = total % 60UL;
+    *remainderTicks = total % 60UL;
     if (steps > maxSteps) {
         steps = maxSteps;
-        *rem = 0;
+        *remainderTicks = 0;
     }
     return steps;
 }
 
-/* Dauer einer Note in Ticks (60 je Sekunde): dur Sechzehntel
+/* Dauer einer Note in Ticks (60 je Sekunde): noteDuration Sechzehntel
  * zu unit Millisekunden (Version 1.2; vorher Achtel, das war
  * zu grob fuer punktierte Achtel mit Sechzehntel), gerundet
  * statt abgeschnitten, damit sich kein Fehler ueber ein
  * ganzes Lied aufsummiert. */
 static dword
-NoteTicks(word dur, word unit)
+NoteDurationTicks(word noteDuration, word unit)
 {
-    dword ms = (dword) dur * unit;
-    dword ticks = (ms * 60UL + 500UL) / 1000UL;
+    dword durationMs = (dword) noteDuration * unit;
+    dword ticks = (durationMs * 60UL + 500UL) / 1000UL;
     return ticks ? ticks : 1;
 }
 
@@ -807,17 +754,13 @@ NoteTicks(word dur, word unit)
  * kann der Timer genau auf den naechsten Wechsel gestellt
  * werden, statt stur eine feste Zeit zu warten. */
 static sword
-SongPosAt(const byte *notes, word count, word unit,
+SongPositionAt(const byte *notes, word count, word unit,
           dword elapsedTicks, dword *nextIn)
 {
-    /* Linearer Durchlauf durch die Noten: Jede Note besitzt
-     * das Zeitfenster ab ihrer Startzeit. nextIn sagt dem
-     * Prozess, wann der naechste Wechsel faellig ist;
-     * -1 heisst Lied zu Ende. */
     dword start = 0;
     word i;
     for (i = 0; i < count; i++) {
-        dword len = NoteTicks(notes[i * 3 + 1], unit);
+        dword len = NoteDurationTicks(notes[i * 3 + 1], unit);
         if (elapsedTicks < start + len) {
             if (nextIn) *nextIn = start + len - elapsedTicks;
             return (sword) i;
@@ -828,16 +771,22 @@ SongPosAt(const byte *notes, word count, word unit,
     return -1;
 }
 
-/* Gesamtlaenge eines Lieds in Ticks. */
+/* Gesamtlaenge eines Lieds in Ticks. Nur der Pruefstand
+ * in test/ braucht sie (Melodien gegen die Vorlagen
+ * pruefen); im Programm selbst ruft sie niemand, darum
+ * steht sie ausserhalb der GEOS-Uebersetzung - sonst
+ * meldet der Compiler eine unbenutzte Funktion. */
+#ifndef __GEOS__
 static dword
-SongTicks(const byte *notes, word count, word unit)
+SongTotalTicks(const byte *notes, word count, word unit)
 {
     dword total = 0;
     word i;
     for (i = 0; i < count; i++)
-        total += NoteTicks(notes[i * 3 + 1], unit);
+        total += NoteDurationTicks(notes[i * 3 + 1], unit);
     return total;
 }
+#endif /* !__GEOS__ */
 
 /***********************************************************************
  *              Schutzpruefungen (Version 1.3)
@@ -867,21 +816,19 @@ SongTicks(const byte *notes, word count, word unit)
  * Meldung ohne Nummer (Anfangszustand) immer verworfen wird;
  * nach 65535 geht es wieder bei 1 los. */
 static word
-NextSongGen(word gen)
+NextSongGeneration(word gen)
 {
-    /* 0 wird uebersprungen, weil 0 als ungueltige Nummer
-     * gilt und alte Meldungen damit nie angenommen werden. */
     gen = (word) (gen + 1);
     return gen ? gen : 1;
 }
 
-/* Darf eine Noten-/Stopp-Meldung mit Nummer msgGen wirken,
- * wenn die Oberflaeche gerade Wiedergabe curGen zeigt? Nur
+/* Darf eine Noten-/Stopp-Meldung mit Nummer messageGeneration wirken,
+ * wenn die Oberflaeche gerade Wiedergabe currentGeneration zeigt? Nur
  * bei gleicher, gueltiger Nummer. */
 static Boolean
-SongMsgAccept(word msgGen, word curGen)
+SongMessageAccepted(word messageGeneration, word currentGeneration)
 {
-    return msgGen != 0 && msgGen == curGen;
+    return messageGeneration != 0 && messageGeneration == currentGeneration;
 }
 
 /* Liegt eine Notennummer im Lied (0 bis count-1)? -1 heisst
@@ -892,28 +839,28 @@ NoteIndexValid(word count, sword idx)
     return idx >= 0 && idx < (sword) count;
 }
 
-/* Liegt eine Eintragsnummer in der Eintragsliste? sEntry ist
- * im Kalender -1; wer damit in wEntries greift, liest vor dem
+/* Liegt eine Eintragsnummer in der Eintragsliste? currentEntry ist
+ * im Kalender -1; wer damit in calendarEntries greift, liest vor dem
  * Anfang des Felds (in 1.2 war ActionLabel so gebaut). */
 static Boolean
 EntryIndexValid(sword entry)
 {
-    return entry >= 0 && entry < NENTRY;
+    return entry >= 0 && entry < ENTRY_COUNT;
 }
 
-/* Rechteck auf die Flaeche 0..W / 0..H klemmen. Rueckgabe
+/* Rechteck auf die Flaeche 0..canvasWidth / 0..canvasHeight klemmen. Rueckgabe
  * TRUE, wenn danach noch Flaeche uebrig ist (r > l, b > t);
  * sonst FALSE und das Rechteck ist leer. Verdrehte Eingaben
  * (r < l) werden so sicher verworfen statt an Clip- und
  * Bitmap-Routinen gegeben. */
 static Boolean
-RectClip(sword l, sword t, sword r, sword b, sword W, sword H,
-         sword *ol, sword *ot, sword *or_, sword *ob)
+RectClip(sword l, sword t, sword r, sword b, sword canvasWidth, sword canvasHeight,
+         sword *clippedLeft, sword *clippedTop, sword *clippedRight, sword *clippedBottom)
 {
     if (l < 0) l = 0;
     if (t < 0) t = 0;
-    if (r > W) r = W;
-    if (b > H) b = H;
-    *ol = l; *ot = t; *or_ = r; *ob = b;
+    if (r > canvasWidth) r = canvasWidth;
+    if (b > canvasHeight) b = canvasHeight;
+    *clippedLeft = l; *clippedTop = t; *clippedRight = r; *clippedBottom = b;
     return r > l && b > t;
 }

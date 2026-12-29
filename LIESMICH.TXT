@@ -1,4 +1,4 @@
-GeoWeihnacht 1.3 - Adventskalender fuer FreeGEOS
+GeoWeihnacht 1.3.6 - Adventskalender fuer FreeGEOS
 ================================================
 
 GeoWeihnacht liest das Systemdatum, berechnet die vier
@@ -73,20 +73,98 @@ Leertaste. Spiele: Maus oder Pfeiltasten, R startet neu.
 
 Das Fenster laesst sich frei bis bildschirmfuellend
 vergroessern. Menue "Ansicht" wechselt zwischen 16 Farben
-und Echtfarben. Das Info-Fenster schliesst auch mit ESC.
+und Echtfarben. Das Info-Fenster schliesst auch mit ESC -
+dann schliesst nur die Info, das Programm laeuft weiter
+(behoben in 1.3.4, vorher schloss ESC beides).
 
 Installation
 ------------
 Nur EINE der beiden Dateien in den Ordner WORLD kopieren
 und im GeoManager "GeoWeihnacht" oeffnen:
 
-  fertig\gweihn.geo     (67.684 Byte, normale Fassung)
-  fertig\gweihnec.geo   (81.152 Byte, EC-Fassung zum Testen)
+  fertig\gweihn.geo     (67.964 Byte, normale Fassung)
+  fertig\gweihnec.geo   (81.544 Byte, EC-Fassung zum Testen)
+
+Dazu die echte GeoWrite-Hilfe in den Ordner USERDATA\HELP
+kopieren:
+
+  fertig\GWEIHN.000     (16.936 Byte, Langname
+                         "GeoWeihnacht Hilfe")
+
+Quelle: hilfe\HILFE-VORSCHLAG.TXT (Kontext TOC).
+
+F1 und der Fragezeichen-Knopf oben rechts oeffnen
+dieselbe Hilfe. In 1.3 stuerzte F1 noch mit KR-09 ab,
+sobald eine Hilfedatei vorhanden war; 1.3.1 behebt das,
+die Hilfedatei darf installiert bleiben.
 
 Die Dateinamen sind wegen DOS 8.3 kurz; das Programm heisst
 GeoWeihnacht. Symbol-Kennung GWEI, Hersteller-ID 16506.
 Zeigt der GeoManager ein falsches Symbol, den Ordner
 aktualisieren bzw. den GeoManager neu starten.
+
+Neu in 1.3.6
+------------
+Beim zweiten Oeffnen des Info-Fensters lag ein
+diagonales Schraffurband ueber Dialog und Kalender.
+Das ist die Schraffur der modalen Oberflaeche; sie
+blieb stehen, weil bei jedem Freilegen das ganze
+Bild neu gemalt wurde und der Bildschirm-GState
+Raster/Muster/Mischart der Oberflaeche erbte. Jetzt
+wird der Zeichen-Zustand vor jedem Malen und vor
+jeder Bitmap-Ausgabe zurueckgesetzt, und beim
+Freilegen wird nur noch die fertige HugeBitmap
+ausgegeben. ESC-Verhalten (1.3.4) und KI-Zeile
+(1.3.3) bleiben. Noch nicht hochgeladen - bitte
+zuerst testen: Info dreimal oeffnen und schliessen
+(ESC und OK gemischt), kein Schraffurband, Kalender
+danach bedienbar.
+
+Neu in 1.3.4
+------------
+ESC im Info-Fenster schliesst nur noch die Info,
+nicht mehr das ganze Programm. Der OK-Knopf traegt
+jetzt wie bei GeoWecker, Metronom und Klavier den
+Moniker @VMO_CANCEL; vorher lief ESC allein ueber
+sein Tastenkuerzel und IC_OK und schloss beides.
+In 1.3.3 kam die KI-Zeile im Info-Fenster dazu.
+Sonst unveraendert. Noch nicht hochgeladen - bitte
+zuerst testen: Info oeffnen, ESC, Kalender muss
+bleiben und bedienbar sein.
+
+Neu in 1.3.2
+------------
+Nur sprechende Variablennamen im Quelltext
+(Variablennamen-Runde), Verhalten unveraendert: Aus
+sVol wurde volumeSetting, aus sBufBlock
+bufferBitmapBlock, aus CL_RED COLOR_RED, aus W/H
+canvasWidth/canvasHeight und so weiter (rund 220
+Bezeichner). Ressourcen-, Token- und
+Nachrichtennamen sowie alle sichtbaren Texte bleiben
+gleich; Hilfe und F1-Fix aus 1.3.1 sind unveraendert
+enthalten. Info zeigt Version 1.3.2. In Basebox
+geprueft: Start, Kalender, Tuerchen mit Lied
+Abspielen/Stopp, F1-Hilfe (normal und EC), Info mit
+ESC. Noch nicht hochgeladen - bitte zuerst testen.
+
+Neu in 1.3.1
+------------
+F1-Hilfe repariert: Mit installierter Hilfedatei
+stuerzte F1 in 1.3 mit KR-09 ab, der Fragezeichen-
+Knopf oeffnete dieselbe Hilfe dagegen sauber. Der
+eigene F1-Zweig rief die Hilfe-Routine mit Texten aus
+einem beweglichen Programmsegment auf; die Routine
+alloziert erst Speicher (Segmente koennen dabei
+wandern) und kopiert die Texte danach ueber die alten
+Zeiger ins Leere. Jetzt loest das Programm die Hilfe
+gar nicht mehr selbst aus: F1 geht an die Oberflaeche
+weiter, die sie wie beim Fragezeichen-Knopf ueber die
+Hilfe-Angaben am Hauptfenster oeffnet - ein Weg fuer
+beide, kein Doppel-Oeffnen. In Basebox geprueft
+(800x600 und 640x480, normale und EC-Fassung): F1 im
+Kalender und in der Liedansicht, Contents, Scrollen,
+Schliessen, danach Tuerchen und Lied weiter bedienbar,
+Info zeigt Version 1.3.1.
 
 Neu in 1.3
 ----------
@@ -137,4 +215,5 @@ in eine HugeBitmap gemalt und dann am Stueck ausgegeben
 oder eine Spielsekunde laenger wird als eine Sekunde.
 
 Viel Freude im Advent und frohe Weihnachten!
+Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)
 Johannes Moeller, Syhra - 2026

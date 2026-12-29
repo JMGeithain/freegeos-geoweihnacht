@@ -6,13 +6,13 @@
 
 typedef struct {
     byte        kind;   /* KIND_... aus wlogic.goh */
-    sword       param;  /* Liednummer, Schwierigkeit
+    sword       entryParameter;  /* Liednummer, Schwierigkeit
                            oder verknuepfter Eintrag */
     const char *title;
     const char *text;   /* Lesetext oder Einleitung */
-} WEntry;
+} CalendarEntry;
 
-static const WEntry wEntries[NENTRY] = {
+static const CalendarEntry calendarEntries[ENTRY_COUNT] = {
     { KIND_TEXT, -1,
       "Der erste Stern",
       "Am ersten Dezemberabend stand die kleine Lena am Fenster und z\212hlte die Lichter in der Stra\247e. Eins, zwei, drei - und dann blieb sie an einem hellen Punkt \237ber den D\212chern h\212ngen.\n\n'Das ist der erste Stern', sagte Gro\247vater. 'Wer ihn sieht, darf sich etwas w\237nschen. Aber nicht f\237r sich allein.'\n\nLena dachte lange nach. Dann w\237nschte sie sich, dass in diesem Advent jeder Mensch einen warmen Platz und einen freundlichen Blick bekommen sollte. Gro\247vater nickte. 'Das ist ein guter Wunsch. Den m\237ssen wir nur noch gemeinsam wahr machen.'\n\nUnd so begann ihr Advent: mit einem Stern, einem Wunsch und der ersten guten Tat gleich am n\212chsten Morgen." },
@@ -155,9 +155,9 @@ typedef struct {
     const char *key;    /* Tonart als Text */
     const char *lyrics; /* Liedtext, erste Strophe */
     const byte *notes;
-    word        count;  /* Zahl der Noten */
-    word        unit;   /* ms je Sechzehntel */
-} WSong;
+    word        noteCount;  /* Zahl der Noten */
+    word        millisPerSixteenth; /* ms je Sechzehntel */
+} SongData;
 
 static const byte wNotes0[] = {
     67, 6, 32, 69, 2, 33, 67, 4, 32, 65, 4, 31, 64, 8, 30,
@@ -261,8 +261,8 @@ static const byte wNotes8[] = {
     0, 4, 0,
 };
 
-#define NSONG 9
-static const WSong wSongs[NSONG] = {
+#define SONG_COUNT 9
+static const SongData songDataList[SONG_COUNT] = {
     { "Alle Jahre wieder", "C-Dur",
       "Alle Jahre wieder\nkommt das Christuskind\nauf die Erde nieder,\nwo wir Menschen sind.\n\nText: Wilhelm Hey (1837), Melodie: Friedrich Silcher (1842).",
       wNotes0, 27, 125 },
