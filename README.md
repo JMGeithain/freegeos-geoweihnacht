@@ -140,7 +140,7 @@ Dazu die echte GeoWrite-Hilfe
 [`fertig/GWEIHN.000`](https://github.com/JMGeithain/freegeos-geoweihnacht/raw/refs/heads/main/fertig/GWEIHN.000)
 (16.936 Byte, Langname „GeoWeihnacht Hilfe“) in den Ordner
 **USERDATA\HELP** kopieren. Quelle ist
-`hilfe/HILFE-VORSCHLAG.TXT` (Kontext TOC), Vorschau:
+`hilfe/geoweihnacht.txt` (Kontext TOC), Vorschau:
 ![Hilfe](bilder/hilfe.png)
 
 **F1 und Fragezeichen-Knopf** öffnen dieselbe Hilfe (Kontext TOC)

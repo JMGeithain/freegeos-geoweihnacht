@@ -91,7 +91,7 @@ kopieren:
   fertig\GWEIHN.000     (16.936 Byte, Langname
                          "GeoWeihnacht Hilfe")
 
-Quelle: hilfe\HILFE-VORSCHLAG.TXT (Kontext TOC).
+Quelle: hilfe\geoweihnacht.txt (Kontext TOC).
 
 F1 und der Fragezeichen-Knopf oben rechts oeffnen
 dieselbe Hilfe. In 1.3 stuerzte F1 noch mit KR-09 ab,
